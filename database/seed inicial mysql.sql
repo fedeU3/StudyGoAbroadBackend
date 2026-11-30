@@ -4,13 +4,15 @@
 -- Project :      StudyGoAbroad.dm1
 -- Author :       Federico
 --
--- Date Created : Wednesday, November 18, 2026 12:15:23
+-- Date Created : Monday, November 30, 2026 17:56:08
 -- Target DBMS : MySQL 5.x
 --
 
 DROP TABLE Aeropuetos
 ;
 DROP TABLE Ciudades
+;
+DROP TABLE ContactosPasajero
 ;
 DROP TABLE Institucion
 ;
@@ -40,8 +42,8 @@ DROP TABLE ViajesPasajeros
 ;
 DROP TABLE Vuelos
 ;
---
--- TABLE: Aeropuetos
+-- 
+-- TABLE: Aeropuetos 
 --
 
 CREATE TABLE Aeropuetos(
@@ -52,8 +54,8 @@ CREATE TABLE Aeropuetos(
 COMMENT=''
 ;
 
---
--- TABLE: Ciudades
+-- 
+-- TABLE: Ciudades 
 --
 
 CREATE TABLE Ciudades(
@@ -65,8 +67,29 @@ CREATE TABLE Ciudades(
 COMMENT=''
 ;
 
+-- 
+-- TABLE: ContactosPasajero 
 --
--- TABLE: Institucion
+
+CREATE TABLE ContactosPasajero(
+    IdContacto          INT             AUTO_INCREMENT,
+    IdPasajero          INT             NOT NULL,
+    Tipo                VARCHAR(5)      NOT NULL
+                        CHECK (Tipo IN ('PADRE','MADRE','TUTOR')),
+    Nombres             VARCHAR(30)     NOT NULL,
+    Apellido            VARCHAR(30)     NOT NULL,
+    Celular             VARCHAR(20)     NOT NULL,
+    Email               VARCHAR(120),
+    Domicilio           VARCHAR(120),
+    OcupacionLaboral    VARCHAR(60),
+    Estado              CHAR(1)         NOT NULL,
+    PRIMARY KEY (IdContacto)
+)
+COMMENT=''
+;
+
+-- 
+-- TABLE: Institucion 
 --
 
 CREATE TABLE Institucion(
@@ -81,8 +104,8 @@ CREATE TABLE Institucion(
 COMMENT=''
 ;
 
---
--- TABLE: MediosDePago
+-- 
+-- TABLE: MediosDePago 
 --
 
 CREATE TABLE MediosDePago(
@@ -94,8 +117,8 @@ CREATE TABLE MediosDePago(
 COMMENT=''
 ;
 
---
--- TABLE: Pagos
+-- 
+-- TABLE: Pagos 
 --
 
 CREATE TABLE Pagos(
@@ -110,8 +133,8 @@ CREATE TABLE Pagos(
 COMMENT=''
 ;
 
---
--- TABLE: Paises
+-- 
+-- TABLE: Paises 
 --
 
 CREATE TABLE Paises(
@@ -122,34 +145,42 @@ CREATE TABLE Paises(
 COMMENT=''
 ;
 
---
--- TABLE: Pasajeros
+-- 
+-- TABLE: Pasajeros 
 --
 
 CREATE TABLE Pasajeros(
-    IdPasajero         INT             AUTO_INCREMENT,
-    IdFactura          VARCHAR(100)    NOT NULL,
-    IdPasaporte        INT,
-    IdProvincia        INT             NOT NULL,
-    IdCiudad           INT             NOT NULL,
-    IdInstitucion      INT             NOT NULL,
-    Nombres            VARCHAR(30)     NOT NULL,
-    Apellido           VARCHAR(30)     NOT NULL,
-    DNI                VARCHAR(8)      NOT NULL,
-    FechaNacimiento    DATETIME        NOT NULL,
-    Nacionalidad       VARCHAR(30)     NOT NULL,
-    Domicilio          VARCHAR(120)    NOT NULL,
-    Email              VARCHAR(120)    NOT NULL,
-    Alergia            VARCHAR(120),
-    Dieta              VARCHAR(120),
-    Estado             CHAR(1)         NOT NULL,
+    IdPasajero           INT             AUTO_INCREMENT,
+    IdPasaporte          INT,
+    IdProvincia          INT             NOT NULL,
+    IdCiudad             INT             NOT NULL,
+    IdInstitucion        INT             NOT NULL,
+    IdFactura            VARCHAR(100)    NOT NULL,
+    Nombres              VARCHAR(30)     NOT NULL,
+    Apellido             VARCHAR(30)     NOT NULL,
+    DNI                  VARCHAR(8)      NOT NULL,
+    FechaNacimiento      DATETIME        NOT NULL,
+    Nacionalidad         VARCHAR(30)     NOT NULL,
+    Domicilio            VARCHAR(120)    NOT NULL,
+    Email                VARCHAR(120)    NOT NULL,
+    Alergia              VARCHAR(120),
+    Dieta                VARCHAR(120),
+    LinkETA              VARCHAR(500),
+    ETAHecha             TINYINT         DEFAULT 0 NOT NULL,
+    LinkAutorizacion     VARCHAR(500),
+    TipoAutorizacion     VARCHAR(11)     
+                         CHECK (TipoAutorizacion IN ('MIGRACIONES','ESCRIBANIA')),
+    AutorizacionHecha    TINYINT         DEFAULT 0 NOT NULL,
+    AsistenciaViajero    VARCHAR(60),
+    AsistenciaHecha      TINYINT         DEFAULT 0 NOT NULL,
+    Estado               CHAR(1)         NOT NULL,
     PRIMARY KEY (IdPasajero)
 )ENGINE=INNODB
 COMMENT=''
 ;
 
---
--- TABLE: Pasaportes
+-- 
+-- TABLE: Pasaportes 
 --
 
 CREATE TABLE Pasaportes(
@@ -164,8 +195,8 @@ CREATE TABLE Pasaportes(
 COMMENT=''
 ;
 
---
--- TABLE: Programa
+-- 
+-- TABLE: Programa 
 --
 
 CREATE TABLE Programa(
@@ -183,8 +214,8 @@ CREATE TABLE Programa(
 COMMENT=''
 ;
 
---
--- TABLE: Provincias
+-- 
+-- TABLE: Provincias 
 --
 
 CREATE TABLE Provincias(
@@ -195,8 +226,8 @@ CREATE TABLE Provincias(
 COMMENT=''
 ;
 
---
--- TABLE: Roles
+-- 
+-- TABLE: Roles 
 --
 
 CREATE TABLE Roles(
@@ -207,8 +238,8 @@ CREATE TABLE Roles(
 COMMENT=''
 ;
 
---
--- TABLE: TiposProgramas
+-- 
+-- TABLE: TiposProgramas 
 --
 
 CREATE TABLE TiposProgramas(
@@ -219,8 +250,8 @@ CREATE TABLE TiposProgramas(
 COMMENT=''
 ;
 
---
--- TABLE: Usuarios
+-- 
+-- TABLE: Usuarios 
 --
 
 CREATE TABLE Usuarios(
@@ -234,8 +265,8 @@ CREATE TABLE Usuarios(
 COMMENT=''
 ;
 
---
--- TABLE: Viajes
+-- 
+-- TABLE: Viajes 
 --
 
 CREATE TABLE Viajes(
@@ -251,8 +282,8 @@ CREATE TABLE Viajes(
 COMMENT=''
 ;
 
---
--- TABLE: ViajesPasajeros
+-- 
+-- TABLE: ViajesPasajeros 
 --
 
 CREATE TABLE ViajesPasajeros(
@@ -263,8 +294,8 @@ CREATE TABLE ViajesPasajeros(
 COMMENT=''
 ;
 
---
--- TABLE: Vuelos
+-- 
+-- TABLE: Vuelos 
 --
 
 CREATE TABLE Vuelos(
@@ -279,249 +310,261 @@ CREATE TABLE Vuelos(
 COMMENT=''
 ;
 
---
--- INDEX: UI_Aeropuerto
+-- 
+-- INDEX: UI_Aeropuerto 
 --
 
 CREATE UNIQUE INDEX UI_Aeropuerto ON Aeropuetos(Aeropuerto)
 ;
---
--- INDEX: UI_Ciudad
+-- 
+-- INDEX: UI_Ciudad 
 --
 
 CREATE UNIQUE INDEX UI_Ciudad ON Ciudades(Ciudad)
 ;
---
--- INDEX: UI_Institucion
+-- 
+-- INDEX: UI_Institucion 
 --
 
 CREATE UNIQUE INDEX UI_Institucion ON Institucion(Institucion)
 ;
---
--- INDEX: UI_Pais
+-- 
+-- INDEX: UI_Pais 
 --
 
 CREATE UNIQUE INDEX UI_Pais ON Paises(Pais)
 ;
---
--- INDEX: IE_IdFactura
+-- 
+-- INDEX: IE_IdFactura 
 --
 
 CREATE INDEX IE_IdFactura ON Pasajeros(IdFactura)
 ;
---
--- INDEX: UI_DNI
+-- 
+-- INDEX: UI_DNI 
 --
 
 CREATE UNIQUE INDEX UI_DNI ON Pasajeros(DNI)
 ;
---
--- INDEX: UI_IdFactura
+-- 
+-- INDEX: UI_IdFactura 
 --
 
 CREATE UNIQUE INDEX UI_IdFactura ON Pasajeros(IdFactura)
 ;
---
--- INDEX: UI_NumeroPasaporte
+-- 
+-- INDEX: UI_NumeroPasaporte 
 --
 
 CREATE UNIQUE INDEX UI_NumeroPasaporte ON Pasaportes(NumeroPasaporte)
 ;
---
--- INDEX: UI_NombrePrograma
+-- 
+-- INDEX: UI_NombrePrograma 
 --
 
 CREATE UNIQUE INDEX UI_NombrePrograma ON Programa(NombrePrograma)
 ;
---
--- INDEX: UI_Provincias
+-- 
+-- INDEX: UI_Provincias 
 --
 
 CREATE UNIQUE INDEX UI_Provincias ON Provincias(Provincia)
 ;
---
--- INDEX: UI_TipoPrograma
+-- 
+-- INDEX: UI_TipoPrograma 
 --
 
 CREATE UNIQUE INDEX UI_TipoPrograma ON TiposProgramas(TipoPrograma)
 ;
---
--- INDEX: UI_Usuario
+-- 
+-- INDEX: UI_Usuario 
 --
 
 CREATE UNIQUE INDEX UI_Usuario ON Usuarios(Usuario)
 ;
---
--- INDEX: UI_FechaSalidaPrograma
+-- 
+-- INDEX: UI_FechaSalidaPrograma 
 --
 
 CREATE UNIQUE INDEX UI_FechaSalidaPrograma ON Viajes(FechaSalida, IdPrograma)
 ;
---
--- TABLE: Ciudades
+-- 
+-- TABLE: Ciudades 
 --
 
-ALTER TABLE Ciudades ADD CONSTRAINT RefProvincias26
+ALTER TABLE Ciudades ADD CONSTRAINT RefProvincias26 
     FOREIGN KEY (IdProvincia)
     REFERENCES Provincias(IdProvincia)
 ;
 
 
---
--- TABLE: Institucion
+-- 
+-- TABLE: ContactosPasajero 
 --
 
-ALTER TABLE Institucion ADD CONSTRAINT RefCiudades8
+ALTER TABLE ContactosPasajero ADD CONSTRAINT RefPasajeros39 
+    FOREIGN KEY (IdPasajero)
+    REFERENCES Pasajeros(IdPasajero)
+;
+
+
+-- 
+-- TABLE: Institucion 
+--
+
+ALTER TABLE Institucion ADD CONSTRAINT RefCiudades8 
     FOREIGN KEY (IdCiudad, IdProvincia)
     REFERENCES Ciudades(IdCiudad, IdProvincia)
 ;
 
-ALTER TABLE Institucion ADD CONSTRAINT RefProvincias9
+ALTER TABLE Institucion ADD CONSTRAINT RefProvincias9 
     FOREIGN KEY (IdProvincia)
     REFERENCES Provincias(IdProvincia)
 ;
 
-ALTER TABLE Institucion ADD CONSTRAINT RefPaises10
+ALTER TABLE Institucion ADD CONSTRAINT RefPaises10 
     FOREIGN KEY (IdPais)
     REFERENCES Paises(IdPais)
 ;
 
 
---
--- TABLE: Pagos
+-- 
+-- TABLE: Pagos 
 --
 
-ALTER TABLE Pagos ADD CONSTRAINT RefPasajeros13
+ALTER TABLE Pagos ADD CONSTRAINT RefPasajeros13 
     FOREIGN KEY (IdPasajero)
     REFERENCES Pasajeros(IdPasajero)
 ;
 
-ALTER TABLE Pagos ADD CONSTRAINT RefMediosDePago27
+ALTER TABLE Pagos ADD CONSTRAINT RefMediosDePago27 
     FOREIGN KEY (IdMedioDePago)
     REFERENCES MediosDePago(IdMedioDePago)
 ;
 
 
---
--- TABLE: Pasajeros
+-- 
+-- TABLE: Pasajeros 
 --
 
-ALTER TABLE Pasajeros ADD CONSTRAINT RefProvincias1
+ALTER TABLE Pasajeros ADD CONSTRAINT RefProvincias1 
     FOREIGN KEY (IdProvincia)
     REFERENCES Provincias(IdProvincia)
 ;
 
-ALTER TABLE Pasajeros ADD CONSTRAINT RefCiudades2
+ALTER TABLE Pasajeros ADD CONSTRAINT RefCiudades2 
     FOREIGN KEY (IdProvincia, IdCiudad)
     REFERENCES Ciudades(IdCiudad, IdProvincia)
 ;
 
-ALTER TABLE Pasajeros ADD CONSTRAINT RefInstitucion11
+ALTER TABLE Pasajeros ADD CONSTRAINT RefInstitucion11 
     FOREIGN KEY (IdInstitucion)
     REFERENCES Institucion(IdInstitucion)
 ;
 
-ALTER TABLE Pasajeros ADD CONSTRAINT RefPasaportes21
+ALTER TABLE Pasajeros ADD CONSTRAINT RefPasaportes21 
     FOREIGN KEY (IdPasaporte)
     REFERENCES Pasaportes(IdPasaporte)
 ;
 
 
---
--- TABLE: Pasaportes
+-- 
+-- TABLE: Pasaportes 
 --
 
-ALTER TABLE Pasaportes ADD CONSTRAINT RefPaises22
+ALTER TABLE Pasaportes ADD CONSTRAINT RefPaises22 
     FOREIGN KEY (PaisEmisor)
     REFERENCES Paises(IdPais)
 ;
 
 
---
--- TABLE: Programa
+-- 
+-- TABLE: Programa 
 --
 
-ALTER TABLE Programa ADD CONSTRAINT RefPaises3
+ALTER TABLE Programa ADD CONSTRAINT RefPaises3 
     FOREIGN KEY (PaisDestino)
     REFERENCES Paises(IdPais)
 ;
 
-ALTER TABLE Programa ADD CONSTRAINT RefPaises5
+ALTER TABLE Programa ADD CONSTRAINT RefPaises5 
     FOREIGN KEY (PaisExcursion)
     REFERENCES Paises(IdPais)
 ;
 
-ALTER TABLE Programa ADD CONSTRAINT RefTiposProgramas23
+ALTER TABLE Programa ADD CONSTRAINT RefTiposProgramas23 
     FOREIGN KEY (IdTipoPrograma)
     REFERENCES TiposProgramas(IdTipoPrograma)
 ;
 
 
---
--- TABLE: Usuarios
+-- 
+-- TABLE: Usuarios 
 --
 
-ALTER TABLE Usuarios ADD CONSTRAINT RefRoles20
+ALTER TABLE Usuarios ADD CONSTRAINT RefRoles20 
     FOREIGN KEY (IdRol)
     REFERENCES Roles(IdRol)
 ;
 
 
---
--- TABLE: Viajes
+-- 
+-- TABLE: Viajes 
 --
 
-ALTER TABLE Viajes ADD CONSTRAINT RefPrograma14
+ALTER TABLE Viajes ADD CONSTRAINT RefPrograma14 
     FOREIGN KEY (IdPrograma)
     REFERENCES Programa(IdPrograma)
 ;
 
-ALTER TABLE Viajes ADD CONSTRAINT RefVuelos15
+ALTER TABLE Viajes ADD CONSTRAINT RefVuelos15 
     FOREIGN KEY (VueloNacionalIda)
     REFERENCES Vuelos(IdVuelo)
 ;
 
-ALTER TABLE Viajes ADD CONSTRAINT RefVuelos16
+ALTER TABLE Viajes ADD CONSTRAINT RefVuelos16 
     FOREIGN KEY (VueloInternacionalIda)
     REFERENCES Vuelos(IdVuelo)
 ;
 
-ALTER TABLE Viajes ADD CONSTRAINT RefVuelos32
+ALTER TABLE Viajes ADD CONSTRAINT RefVuelos32 
     FOREIGN KEY (VueloInternacionalVuelta)
     REFERENCES Vuelos(IdVuelo)
 ;
 
-ALTER TABLE Viajes ADD CONSTRAINT RefVuelos33
+ALTER TABLE Viajes ADD CONSTRAINT RefVuelos33 
     FOREIGN KEY (VueloNacionalVuelta)
     REFERENCES Vuelos(IdVuelo)
 ;
 
 
---
--- TABLE: ViajesPasajeros
+-- 
+-- TABLE: ViajesPasajeros 
 --
 
-ALTER TABLE ViajesPasajeros ADD CONSTRAINT RefViajes34
+ALTER TABLE ViajesPasajeros ADD CONSTRAINT RefViajes34 
     FOREIGN KEY (IdViaje)
     REFERENCES Viajes(IdViaje)
 ;
 
-ALTER TABLE ViajesPasajeros ADD CONSTRAINT RefPasajeros35
+ALTER TABLE ViajesPasajeros ADD CONSTRAINT RefPasajeros35 
     FOREIGN KEY (IdPasajero)
     REFERENCES Pasajeros(IdPasajero)
 ;
 
 
---
--- TABLE: Vuelos
+-- 
+-- TABLE: Vuelos 
 --
 
-ALTER TABLE Vuelos ADD CONSTRAINT RefAeropuetos18
+ALTER TABLE Vuelos ADD CONSTRAINT RefAeropuetos18 
     FOREIGN KEY (AeropuertoOrigen)
     REFERENCES Aeropuetos(IdAeropuerto)
 ;
 
-ALTER TABLE Vuelos ADD CONSTRAINT RefAeropuetos19
+ALTER TABLE Vuelos ADD CONSTRAINT RefAeropuetos19 
     FOREIGN KEY (AeropuertoDestino)
     REFERENCES Aeropuetos(IdAeropuerto)
 ;
+
+
