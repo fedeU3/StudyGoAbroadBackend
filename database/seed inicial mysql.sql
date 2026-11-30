@@ -4,7 +4,7 @@
 -- Project :      StudyGoAbroad.dm1
 -- Author :       Federico
 --
--- Date Created : Monday, November 30, 2026 17:56:08
+-- Date Created : Monday, November 30, 2026 19:07:49
 -- Target DBMS : MySQL 5.x
 --
 
@@ -13,6 +13,8 @@ DROP TABLE Aeropuetos
 DROP TABLE Ciudades
 ;
 DROP TABLE ContactosPasajero
+;
+DROP TABLE CuotasViaje
 ;
 DROP TABLE Institucion
 ;
@@ -89,6 +91,24 @@ COMMENT=''
 ;
 
 -- 
+-- TABLE: CuotasViaje 
+--
+
+CREATE TABLE CuotasViaje(
+    IdCuota             INT               AUTO_INCREMENT,
+    IdViaje             INT               NOT NULL,
+    NumeroCuota         INT               NOT NULL
+                        CHECK (NumeroCuota  >= 1),
+    Monto               DECIMAL(15, 2)    NOT NULL
+                        CHECK (Monto > 0),
+    FechaVencimiento    DATETIME          NOT NULL,
+    Estado              CHAR(1)           NOT NULL,
+    PRIMARY KEY (IdCuota)
+)
+COMMENT=''
+;
+
+-- 
 -- TABLE: Institucion 
 --
 
@@ -124,8 +144,9 @@ COMMENT=''
 CREATE TABLE Pagos(
     IdPago           INT               AUTO_INCREMENT,
     IdPasajero       INT               NOT NULL,
+    IdViaje          INT,
     IdMedioDePago    INT               NOT NULL,
-    NumeroCuota      INT               NOT NULL,
+    NumeroCuota      INT,
     MontoAbonado     DECIMAL(15, 2)    NOT NULL,
     FechaPago        DATETIME          NOT NULL,
     PRIMARY KEY (IdPago, IdPasajero)
@@ -299,12 +320,14 @@ COMMENT=''
 --
 
 CREATE TABLE Vuelos(
-    IdVuelo              INT         AUTO_INCREMENT,
-    AeropuertoOrigen     INT         NOT NULL,
-    AeropuertoDestino    INT         NOT NULL,
-    NumeroVuelo          CHAR(9)     NOT NULL,
-    TipoVuelo            CHAR(1)     NOT NULL,
-    Fecha                DATETIME    NOT NULL,
+    IdVuelo              INT             AUTO_INCREMENT,
+    AeropuertoOrigen     INT             NOT NULL,
+    AeropuertoDestino    INT             NOT NULL,
+    NumeroVuelo          CHAR(9)         NOT NULL,
+    TipoVuelo            CHAR(1)         NOT NULL,
+    Fecha                DATETIME        NOT NULL,
+    Aerolinea            VARCHAR(100)    NOT NULL,
+    MismaReserva         TINYINT         DEFAULT 0 NOT NULL,
     PRIMARY KEY (IdVuelo)
 )ENGINE=INNODB
 COMMENT=''
@@ -321,6 +344,12 @@ CREATE UNIQUE INDEX UI_Aeropuerto ON Aeropuetos(Aeropuerto)
 --
 
 CREATE UNIQUE INDEX UI_Ciudad ON Ciudades(Ciudad)
+;
+-- 
+-- INDEX: UI_NumeroCuotaViaje 
+--
+
+CREATE UNIQUE INDEX UI_NumeroCuotaViaje ON CuotasViaje(IdViaje, NumeroCuota)
 ;
 -- 
 -- INDEX: UI_Institucion 
@@ -409,6 +438,16 @@ ALTER TABLE ContactosPasajero ADD CONSTRAINT RefPasajeros39
 
 
 -- 
+-- TABLE: CuotasViaje 
+--
+
+ALTER TABLE CuotasViaje ADD CONSTRAINT RefViajes46 
+    FOREIGN KEY (IdViaje)
+    REFERENCES Viajes(IdViaje)
+;
+
+
+-- 
 -- TABLE: Institucion 
 --
 
@@ -442,10 +481,20 @@ ALTER TABLE Pagos ADD CONSTRAINT RefMediosDePago27
     REFERENCES MediosDePago(IdMedioDePago)
 ;
 
+ALTER TABLE Pagos ADD CONSTRAINT RefViajesPasajeros45 
+    FOREIGN KEY (IdPasajero, IdViaje)
+    REFERENCES ViajesPasajeros(IdPasajero, IdViaje)
+;
+
 
 -- 
 -- TABLE: Pasajeros 
 --
+
+ALTER TABLE Pasajeros ADD CONSTRAINT RefPasaportes21 
+    FOREIGN KEY (IdPasaporte)
+    REFERENCES Pasaportes(IdPasaporte)
+;
 
 ALTER TABLE Pasajeros ADD CONSTRAINT RefProvincias1 
     FOREIGN KEY (IdProvincia)
@@ -460,11 +509,6 @@ ALTER TABLE Pasajeros ADD CONSTRAINT RefCiudades2
 ALTER TABLE Pasajeros ADD CONSTRAINT RefInstitucion11 
     FOREIGN KEY (IdInstitucion)
     REFERENCES Institucion(IdInstitucion)
-;
-
-ALTER TABLE Pasajeros ADD CONSTRAINT RefPasaportes21 
-    FOREIGN KEY (IdPasaporte)
-    REFERENCES Pasaportes(IdPasaporte)
 ;
 
 
@@ -482,6 +526,11 @@ ALTER TABLE Pasaportes ADD CONSTRAINT RefPaises22
 -- TABLE: Programa 
 --
 
+ALTER TABLE Programa ADD CONSTRAINT RefTiposProgramas23 
+    FOREIGN KEY (IdTipoPrograma)
+    REFERENCES TiposProgramas(IdTipoPrograma)
+;
+
 ALTER TABLE Programa ADD CONSTRAINT RefPaises3 
     FOREIGN KEY (PaisDestino)
     REFERENCES Paises(IdPais)
@@ -490,11 +539,6 @@ ALTER TABLE Programa ADD CONSTRAINT RefPaises3
 ALTER TABLE Programa ADD CONSTRAINT RefPaises5 
     FOREIGN KEY (PaisExcursion)
     REFERENCES Paises(IdPais)
-;
-
-ALTER TABLE Programa ADD CONSTRAINT RefTiposProgramas23 
-    FOREIGN KEY (IdTipoPrograma)
-    REFERENCES TiposProgramas(IdTipoPrograma)
 ;
 
 
@@ -566,5 +610,4 @@ ALTER TABLE Vuelos ADD CONSTRAINT RefAeropuetos19
     FOREIGN KEY (AeropuertoDestino)
     REFERENCES Aeropuetos(IdAeropuerto)
 ;
-
 
