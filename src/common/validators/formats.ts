@@ -6,6 +6,9 @@ export const MONTO_REGEX = /^(?!0+(\.0+)?$)\d{1,13}(\.\d{1,2})?$/;
 
 export const ESTADOS = ['A', 'B'];
 
+// Celular con código de país opcional: solo dígitos, sin espacios ni guiones (ej. +5493815550144)
+export const CELULAR_REGEX = /^\+?\d{7,15}$/;
+
 // Fecha de hoy en formato YYYY-MM-DD
 export function hoy(): string {
   return new Date().toISOString().slice(0, 10);
