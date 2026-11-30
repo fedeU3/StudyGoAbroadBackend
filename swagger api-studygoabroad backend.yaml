@@ -27,6 +27,7 @@ tags:
   - name: Usuarios
   - name: Roles
   - name: Pasajeros
+  - name: Contactos de pasajeros
   - name: Pasaportes
   - name: Viajes
   - name: Pagos
@@ -444,6 +445,11 @@ components:
               description: Ordenados por número de cuota
               items:
                 $ref: "#/components/schemas/Pago"
+            contactos:
+              type: array
+              description: Padres o tutores activos, en orden de carga
+              items:
+                $ref: "#/components/schemas/ContactoPasajero"
     PasajeroInput:
       type: object
       required:
@@ -559,6 +565,113 @@ components:
         dieta:
           type: string
           maxLength: 120
+
+    # =========================
+    # Contactos de pasajeros
+    # =========================
+    ContactoPasajero:
+      type: object
+      properties:
+        idContacto:
+          type: integer
+          example: 1
+        idPasajero:
+          type: integer
+          example: 144
+        tipo:
+          type: string
+          enum: [PADRE, MADRE, TUTOR]
+          example: "MADRE"
+        nombres:
+          type: string
+          example: "Ana"
+        apellido:
+          type: string
+          example: "Pérez"
+        celular:
+          type: string
+          example: "+5493815550144"
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: "ana.perez@example.com"
+        domicilio:
+          type: string
+          nullable: true
+          example: "Calle Falsa 123"
+        ocupacionLaboral:
+          type: string
+          nullable: true
+          example: "Docente"
+        estado:
+          $ref: "#/components/schemas/Estado"
+    ContactoPasajeroInput:
+      type: object
+      required:
+        - tipo
+        - nombres
+        - apellido
+        - celular
+      properties:
+        tipo:
+          type: string
+          enum: [PADRE, MADRE, TUTOR]
+          example: "MADRE"
+        nombres:
+          type: string
+          maxLength: 30
+          example: "Ana"
+        apellido:
+          type: string
+          maxLength: 30
+          example: "Pérez"
+        celular:
+          type: string
+          pattern: '^\+?\d{7,15}$'
+          description: Entre 7 y 15 dígitos, sin espacios ni guiones, con + opcional al inicio
+          example: "+5493815550144"
+        email:
+          type: string
+          format: email
+          maxLength: 120
+          example: "ana.perez@example.com"
+        domicilio:
+          type: string
+          maxLength: 120
+          example: "Calle Falsa 123"
+        ocupacionLaboral:
+          type: string
+          maxLength: 60
+          example: "Docente"
+    ContactoPasajeroUpdate:
+      type: object
+      description: 'Todos los campos son opcionales. Para dar de baja enviar `{ "estado": "B" }`.'
+      properties:
+        tipo:
+          type: string
+          enum: [PADRE, MADRE, TUTOR]
+        nombres:
+          type: string
+          maxLength: 30
+        apellido:
+          type: string
+          maxLength: 30
+        celular:
+          type: string
+          pattern: '^\+?\d{7,15}$'
+        email:
+          type: string
+          format: email
+          maxLength: 120
+        domicilio:
+          type: string
+          maxLength: 120
+        ocupacionLaboral:
+          type: string
+          maxLength: 60
+        estado:
+          $ref: "#/components/schemas/Estado"
 
     # =========================
     # Pasaportes
@@ -1422,7 +1535,7 @@ paths:
     get:
       tags:
         - Pasajeros
-      summary: Obtener pasajero con su pasaporte, institución, viajes y pagos
+      summary: Obtener pasajero con su pasaporte, institución, viajes, pagos y contactos
       operationId: getPasajeroById
       parameters:
         - $ref: "#/components/parameters/Id"
@@ -1554,6 +1667,93 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+  /pasajeros/{id}/contactos:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags:
+        - Contactos de pasajeros
+      summary: Listar los contactos del pasajero
+      description: Sin paginar. Por defecto solo los activos.
+      operationId: getContactosPasajero
+      parameters:
+        - $ref: "#/components/parameters/IncluirBajas"
+      responses:
+        "200":
+          description: Contactos del pasajero, en orden de carga
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContactoPasajero"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags:
+        - Contactos de pasajeros
+      summary: Agregar un contacto al pasajero
+      description: Se crea activo (estado A).
+      operationId: createContactoPasajero
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactoPasajeroInput"
+      responses:
+        "201":
+          description: Contacto creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactoPasajero"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /pasajeros/{id}/contactos/{idContacto}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - in: path
+        name: idContacto
+        required: true
+        schema:
+          type: integer
+        example: 1
+    patch:
+      tags:
+        - Contactos de pasajeros
+      summary: Editar o dar de baja un contacto del pasajero
+      description: 'Para dar de baja enviar `{ "estado": "B" }`. Devuelve 404 si el contacto no pertenece al pasajero.'
+      operationId: updateContactoPasajero
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactoPasajeroUpdate"
+      responses:
+        "200":
+          description: Contacto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactoPasajero"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /pasaportes/por-vencer:
     get:
       tags:

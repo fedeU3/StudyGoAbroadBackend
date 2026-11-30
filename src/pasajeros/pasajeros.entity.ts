@@ -6,6 +6,7 @@ import { CiudadesEntity } from '../ciudades/ciudades.entity';
 import { InstitucionesEntity } from '../instituciones/instituciones.entity';
 import { ViajesPasajerosEntity } from '../viajes-pasajeros/viajes-pasajeros.entity';
 import { PagosEntity } from '../pagos/pagos.entity';
+import { ContactosPasajeroEntity } from '../contactos-pasajero/contactos-pasajero.entity';
 
 @Entity({ name: 'Pasajeros' })
 export class PasajerosEntity {
@@ -96,4 +97,8 @@ export class PasajerosEntity {
 
   @OneToMany(() => PagosEntity, (pago) => pago.pasajero)
   pagos: PagosEntity[];
+
+  // Padres o tutores
+  @OneToMany(() => ContactosPasajeroEntity, (contacto) => contacto.pasajero)
+  contactos: ContactosPasajeroEntity[];
 }

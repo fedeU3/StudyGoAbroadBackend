@@ -87,8 +87,9 @@ export class PasajerosService {
           },
         },
         pagos: true,
+        contactos: true,
       },
-      order: { pagos: { numeroCuota: 'ASC' } },
+      order: { pagos: { numeroCuota: 'ASC' }, contactos: { idContacto: 'ASC' } },
     });
 
     if (!item) {
@@ -96,12 +97,14 @@ export class PasajerosService {
     }
 
     // Se expone como lista de viajes (sin la fila intermedia), del mas reciente al mas viejo
-    const { inscripciones, ...pasajero } = item;
+    const { inscripciones, contactos, ...pasajero } = item;
     const viajes = inscripciones
       .map((inscripcion) => inscripcion.viaje)
       .sort((a, b) => b.fechaSalida.localeCompare(a.fechaSalida));
 
-    return { ...pasajero, viajes };
+    // Solo los contactos activos. Se filtra aca: un where sobre la relacion
+    // dejaria afuera al pasajero que no tiene contactos.
+    return { ...pasajero, viajes, contactos: contactos.filter((contacto) => contacto.estado === 'A') };
   }
 
   async create(dto: CreatePasajeroDto) {

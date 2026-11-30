@@ -20,6 +20,7 @@ import { ViajesModule } from './viajes/viajes.module';
 import { ViajesPasajerosModule } from './viajes-pasajeros/viajes-pasajeros.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { MediosDePagoModule } from './medios-de-pago/medios-de-pago.module';
+import { ContactosPasajeroModule } from './contactos-pasajero/contactos-pasajero.module';
 
 
 
@@ -61,6 +62,7 @@ import { MediosDePagoModule } from './medios-de-pago/medios-de-pago.module';
     ViajesPasajerosModule,
     DashboardModule,
     MediosDePagoModule,
+    ContactosPasajeroModule,
 
   ],
   controllers: [HomeController],
