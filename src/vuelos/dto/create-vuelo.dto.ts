@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsISO8601, Matches } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export class CreateVueloDto {
   // Codigo de aerolinea + numero, por ejemplo "AR1132"
@@ -18,4 +18,14 @@ export class CreateVueloDto {
 
   @IsInt()
   idAeropuertoDestino: number;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  aerolinea: string;
+
+  // Si no viene, el service lo guarda en false
+  @IsOptional()
+  @IsBoolean()
+  mismaReserva?: boolean;
 }
