@@ -683,6 +683,77 @@ INSERT INTO public."Pasajeros" ("IdPasajero", "IdFactura", "IdPasaporte", "IdPro
 (142, 'PEND-0142', NULL, 24, 1, 12, 'Delfina', 'Zelarayán', '52734402', '2012-07-11', 'Argentina', 'Sin dato', 'melina.ro.mr@gmail.com', NULL, NULL, 'A'),
 (143, 'PEND-0143', NULL, 24, 1, 12, 'Magalí', 'Zelarayán', '52734401', '2012-07-11', 'Argentina', 'Sin dato', 'sindato+52734401@pendiente.local', NULL, NULL, 'A')
 ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- CASOS DE PRUEBA: indicador de completitud (estadoInfo)
+-- ============================================================
+-- Pasajeros ficticios (DNI 'PR...', mails @example.com) para probar cada caso.
+-- BASICA exige: ETA hecha, autorización hecha, asistencia hecha, al menos 2 contactos activos y pasaporte.
+-- COMPLETA exige además todos los campos del pasajero y de sus contactos.
+--
+--   144  COMPLETA    todos los datos, contactos MADRE y PADRE, autorización de Migraciones
+--   145  COMPLETA    contactos TUTOR y MADRE, autorización de escribanía
+--   146  BASICA      lo básico está, pero faltan Alergia/Dieta y datos de un contacto
+--   147  INCOMPLETA  sin pasaporte
+--   148  INCOMPLETA  un solo contacto
+--   149  INCOMPLETA  sin contactos
+--   150  INCOMPLETA  trámites sin hacer (ETA iniciada, sin autorización ni asistencia)
+--   151  INCOMPLETA  dos contactos, pero uno está dado de baja
+
+-- Pasaportes de prueba
+INSERT INTO public."Pasaportes" ("IdPasaporte", "PaisEmisor", "NumeroPasaporte", "FechaVencimiento", "FechaEmision", "Estado") VALUES
+(56, 9, 'PRU000001', '2034-03-15', '2024-03-15', 'A'),
+(57, 9, 'PRU000002', '2033-08-01', '2023-08-01', 'A'),
+(58, 9, 'PRU000003', '2035-01-20', '2025-01-20', 'A'),
+(59, 9, 'PRU000004', '2034-11-05', '2024-11-05', 'A'),
+(60, 9, 'PRU000005', '2033-06-30', '2023-06-30', 'A'),
+(61, 9, 'PRU000006', '2035-04-12', '2025-04-12', 'A'),
+(62, 9, 'PRU000007', '2034-09-09', '2024-09-09', 'A')
+ON CONFLICT DO NOTHING;
+
+-- Pasajeros de prueba
+INSERT INTO public."Pasajeros" ("IdPasajero", "IdFactura", "IdPasaporte", "IdProvincia", "IdCiudad", "IdInstitucion", "Nombres", "Apellido", "DNI", "FechaNacimiento", "Nacionalidad", "Domicilio", "Email", "Alergia", "Dieta",
+    "LinkETA", "ETAHecha", "LinkAutorizacion", "TipoAutorizacion", "AutorizacionHecha", "AsistenciaViajero", "AsistenciaHecha", "Estado") VALUES
+(144, 'TEST-0144', 56, 24, 1, 1, 'Prueba Completa', 'Migraciones', 'PR000144', '2010-03-15', 'Argentina', 'Av. Siempre Viva 144', 'prueba.completa144@example.com', 'Penicilina', 'Vegetariana',
+    'https://example.com/eta/144.pdf', true, 'https://example.com/autorizacion/144.pdf', 'MIGRACIONES', true, 'Assist Card', true, 'A'),
+(145, 'TEST-0145', 57, 24, 1, 2, 'Prueba Completa', 'Escribania', 'PR000145', '2009-11-02', 'Argentina', 'Calle Falsa 145', 'prueba.completa145@example.com', 'Ninguna', 'Sin TACC',
+    'https://example.com/eta/145.pdf', true, 'https://example.com/autorizacion/145.pdf', 'ESCRIBANIA', true, 'Universal Assistance', true, 'A'),
+(146, 'TEST-0146', 58, 24, 1, 3, 'Prueba Basica', 'Datos Faltantes', 'PR000146', '2010-07-21', 'Argentina', 'Calle Falsa 146', 'prueba.basica146@example.com', NULL, NULL,
+    'https://example.com/eta/146.pdf', true, 'https://example.com/autorizacion/146.pdf', 'MIGRACIONES', true, 'Assist Card', true, 'A'),
+(147, 'TEST-0147', NULL, 24, 1, 4, 'Prueba Incompleta', 'Sin Pasaporte', 'PR000147', '2011-01-30', 'Argentina', 'Calle Falsa 147', 'prueba.sinpasaporte147@example.com', 'Ninguna', 'Ninguna',
+    'https://example.com/eta/147.pdf', true, 'https://example.com/autorizacion/147.pdf', 'ESCRIBANIA', true, 'Assist Card', true, 'A'),
+(148, 'TEST-0148', 59, 24, 1, 5, 'Prueba Incompleta', 'Un Contacto', 'PR000148', '2010-05-09', 'Argentina', 'Calle Falsa 148', 'prueba.uncontacto148@example.com', 'Ninguna', 'Ninguna',
+    'https://example.com/eta/148.pdf', true, 'https://example.com/autorizacion/148.pdf', 'MIGRACIONES', true, 'Universal Assistance', true, 'A'),
+(149, 'TEST-0149', 60, 24, 1, 6, 'Prueba Incompleta', 'Sin Contactos', 'PR000149', '2009-09-17', 'Argentina', 'Calle Falsa 149', 'prueba.sincontactos149@example.com', 'Ninguna', 'Ninguna',
+    'https://example.com/eta/149.pdf', true, 'https://example.com/autorizacion/149.pdf', 'MIGRACIONES', true, 'Assist Card', true, 'A'),
+(150, 'TEST-0150', 61, 24, 1, 7, 'Prueba Incompleta', 'Tramites Pendientes', 'PR000150', '2010-12-03', 'Argentina', 'Calle Falsa 150', 'prueba.tramites150@example.com', 'Ninguna', 'Ninguna',
+    'https://example.com/eta/150.pdf', false, NULL, NULL, false, NULL, false, 'A'),
+(151, 'TEST-0151', 62, 24, 1, 8, 'Prueba Incompleta', 'Contacto De Baja', 'PR000151', '2011-04-25', 'Argentina', 'Calle Falsa 151', 'prueba.contactobaja151@example.com', 'Ninguna', 'Ninguna',
+    'https://example.com/eta/151.pdf', true, 'https://example.com/autorizacion/151.pdf', 'ESCRIBANIA', true, 'Assist Card', true, 'A')
+ON CONFLICT DO NOTHING;
+
+-- Contactos de prueba
+INSERT INTO public."ContactosPasajero" ("IdContacto", "IdPasajero", "Tipo", "Nombres", "Apellido", "Celular", "Email", "Domicilio", "OcupacionLaboral", "Estado") VALUES
+-- 144 COMPLETA
+(1, 144, 'MADRE', 'Madre', 'Prueba 144', '+5493815550144', 'madre144@example.com', 'Av. Siempre Viva 144', 'Docente', 'A'),
+(2, 144, 'PADRE', 'Padre', 'Prueba 144', '+5493815551144', 'padre144@example.com', 'Av. Siempre Viva 144', 'Contador', 'A'),
+-- 145 COMPLETA
+(3, 145, 'TUTOR', 'Tutor', 'Prueba 145', '+5493815550145', 'tutor145@example.com', 'Calle Falsa 145', 'Abogado', 'A'),
+(4, 145, 'MADRE', 'Madre', 'Prueba 145', '+5493815551145', 'madre145@example.com', 'Calle Falsa 145', 'Médica', 'A'),
+-- 146 BASICA: al padre le faltan Email, Domicilio y OcupacionLaboral
+(5, 146, 'MADRE', 'Madre', 'Prueba 146', '+5493815550146', 'madre146@example.com', 'Calle Falsa 146', 'Comerciante', 'A'),
+(6, 146, 'PADRE', 'Padre', 'Prueba 146', '+5493815551146', NULL, NULL, NULL, 'A'),
+-- 148 INCOMPLETA: un solo contacto
+(7, 148, 'MADRE', 'Madre', 'Prueba 148', '+5493815550148', 'madre148@example.com', 'Calle Falsa 148', 'Enfermera', 'A'),
+-- 151 INCOMPLETA: el padre está dado de baja, queda un solo contacto activo
+(8, 151, 'MADRE', 'Madre', 'Prueba 151', '+5493815550151', 'madre151@example.com', 'Calle Falsa 151', 'Arquitecta', 'A'),
+(9, 151, 'PADRE', 'Padre', 'Prueba 151', '+5493815551151', 'padre151@example.com', 'Calle Falsa 151', 'Ingeniero', 'B'),
+-- 147 INCOMPLETA (sin pasaporte) y 150 INCOMPLETA (trámites): contactos completos, para que falle solo lo que se prueba
+(10, 147, 'MADRE', 'Madre', 'Prueba 147', '+5493815550147', 'madre147@example.com', 'Calle Falsa 147', 'Docente', 'A'),
+(11, 147, 'PADRE', 'Padre', 'Prueba 147', '+5493815551147', 'padre147@example.com', 'Calle Falsa 147', 'Médico', 'A'),
+(12, 150, 'MADRE', 'Madre', 'Prueba 150', '+5493815550150', 'madre150@example.com', 'Calle Falsa 150', 'Psicóloga', 'A'),
+(13, 150, 'TUTOR', 'Tutor', 'Prueba 150', '+5493815551150', 'tutor150@example.com', 'Calle Falsa 150', 'Empleado', 'A')
+ON CONFLICT DO NOTHING;
  
 -- Pagos (74) - IdMedioDePago asignado aleatoriamente (datos de prueba)
 INSERT INTO public."Pagos" ("IdPago", "IdPasajero", "IdMedioDePago", "NumeroCuota", "MontoAbonado", "FechaPago") VALUES
@@ -783,6 +854,7 @@ SELECT setval(pg_get_serial_sequence('public."Programa"', 'IdPrograma'), (SELECT
 SELECT setval(pg_get_serial_sequence('public."Institucion"', 'IdInstitucion'), (SELECT MAX("IdInstitucion") FROM public."Institucion"));
 SELECT setval(pg_get_serial_sequence('public."Pasaportes"', 'IdPasaporte'), (SELECT MAX("IdPasaporte") FROM public."Pasaportes"));
 SELECT setval(pg_get_serial_sequence('public."Pasajeros"', 'IdPasajero'), (SELECT MAX("IdPasajero") FROM public."Pasajeros"));
+SELECT setval(pg_get_serial_sequence('public."ContactosPasajero"', 'IdContacto'), (SELECT MAX("IdContacto") FROM public."ContactosPasajero"));
 SELECT setval(pg_get_serial_sequence('public."MediosDePago"', 'IdMedioDePago'), (SELECT MAX("IdMedioDePago") FROM public."MediosDePago"));
 SELECT setval(pg_get_serial_sequence('public."Pagos"', 'IdPago'), (SELECT MAX("IdPago") FROM public."Pagos"));
 SELECT setval(pg_get_serial_sequence('public."Vuelos"', 'IdVuelo'), (SELECT MAX("IdVuelo") FROM public."Vuelos"));
@@ -800,6 +872,7 @@ SELECT * FROM public. "Vuelos" ;
 SELECT * FROM public. "Pagos" ;
 SELECT * FROM public. "MediosDePago" ;
 SELECT * FROM public. "Pasajeros" ;
+SELECT * FROM public. "ContactosPasajero" ;
 SELECT * FROM public. "Pasaportes" ;
 SELECT * FROM public. "Institucion" ;
 SELECT * FROM public. "Programa" ;
