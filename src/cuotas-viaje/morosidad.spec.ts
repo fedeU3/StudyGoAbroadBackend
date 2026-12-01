@@ -6,6 +6,7 @@ import {
   mesesAdeudados,
   montosDelPlan,
   morosidadPorPasajero,
+  saldosPorInscripcion,
   vencimientoMensual,
 } from './morosidad';
 
@@ -65,6 +66,40 @@ describe('morosidad', () => {
     it('distingue pagada y parcial', () => {
       expect(estadoCuota({ ...cuota, aplicado: '500.00' }, HOY)).toBe('PAGADA');
       expect(estadoCuota({ ...cuota, aplicado: '120.50' }, HOY)).toBe('PARCIAL');
+    });
+  });
+
+  // Plan de 7000: al 2026-11-30 vencieron las cuotas 1 a 8 (1500 + 7 × 500 = 5000)
+  describe('saldosPorInscripcion', () => {
+    it.each([
+      ['sin pagos', 0, '0.00', '7000.00', '5000.00', 8, 'ROJO'],
+      ['pago parcial', 4200, '4200.00', '2800.00', '800.00', 2, 'AMARILLO'],
+      ['pago total', 7000, '7000.00', '0.00', '0.00', 0, 'AL_DIA'],
+      ['cuotas pagadas por adelantado', 6000, '6000.00', '1000.00', '0.00', 0, 'AL_DIA'],
+    ])('%s: pagó %i → abonado %s, saldo %s, vencido %s', (_, pagado, abonado, saldo, vencido, meses, alerta) => {
+      const [resultado] = saldosPorInscripcion(aplicar(1, 1, pagado), HOY);
+
+      expect(resultado).toEqual({
+        idPasajero: 1,
+        idViaje: 1,
+        nombrePrograma: 'Prueba',
+        totalPlan: '7000.00',
+        totalAbonado: abonado,
+        saldo,
+        saldoVencido: vencido,
+        mesesAdeudados: meses,
+        alertaMorosidad: alerta,
+      });
+    });
+
+    it('devuelve una fila por inscripción', () => {
+      const saldos = saldosPorInscripcion([...aplicar(10, 1, 7000), ...aplicar(10, 2, 0), ...aplicar(11, 1, 1500)], HOY);
+
+      expect(saldos.map(({ idPasajero, idViaje, saldo }) => [idPasajero, idViaje, saldo])).toEqual([
+        [10, 1, '0.00'],
+        [10, 2, '7000.00'],
+        [11, 1, '5500.00'],
+      ]);
     });
   });
 

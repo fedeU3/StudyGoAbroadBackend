@@ -11,6 +11,7 @@ import { UpdateCuotaViajeDto } from './dto/update-cuota-viaje.dto';
 import { GenerarPlanDto } from './dto/generar-plan.dto';
 import { hoy } from '../common/validators/formats';
 import {
+  MONEDA,
   aCentavos,
   deCentavos,
   estadoCuota,
@@ -139,6 +140,7 @@ export class CuotasViajeService {
       totalPlan: deCentavos(totalPlan),
       totalAbonado: total,
       saldo: deCentavos(Math.max(totalPlan - aCentavos(total), 0)),
+      moneda: MONEDA,
       ...resumenMorosidad(mesesAdeudados(cuotas, fecha)),
     };
   }
