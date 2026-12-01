@@ -833,6 +833,74 @@ INSERT INTO public."Pagos" ("IdPago", "IdPasajero", "IdMedioDePago", "NumeroCuot
 (74, 82, 2, 1, 4240.00, '2026-11-06 00:00:00')
 ON CONFLICT DO NOTHING;
  
+-- ============================================================
+-- CASOS DE PRUEBA: viajes, plan de cuotas y morosidad
+-- ============================================================
+-- Datos ficticios. Viaje 1 (con vuelos y plan de 12 cuotas) y viaje 2 (sin vuelos: fecha tentativa).
+-- Plan del viaje 1: cuota 1 de 1500 (vence 2026-04-10) y cuotas 2 a 12 de 500, el día 10 de cada mes
+-- hasta 2027-03-10. Total 7000 = MontoTotalViaje del programa.
+-- Con fecha de referencia 2026-11-30 vencieron las cuotas 1 a 8 (5000 en total):
+--
+--   144  AL_DIA    pagó 5000 en 2 pagos (el segundo cubre varias cuotas)
+--   145  AMARILLO  pagó 4000: debe las cuotas 7 y 8
+--   146  AMARILLO  pagó 4200: cuota 7 parcial y cuota 8 pendiente
+--   147  ROJO      pagó solo la cuota 1: debe 7 cuotas
+--   148  ROJO      sin pagos
+--   149           inscripto en el viaje 2, sin plan de cuotas
+--
+-- Los estados dependen de la fecha: a medida que vencen cuotas, los casos se corren.
+
+-- Programa de prueba
+INSERT INTO public."Programa" ("IdPrograma", "IdTipoPrograma", "PaisExcursion", "PaisDestino", "NombrePrograma", "DuracionPrograma", "MontoTotalViaje", "InstitucionReceptora", "Estado") VALUES
+(1, 3, 60, 60, 'Prueba Study and Travel Miami', 21, 7000.00, 'Instituto de Prueba Miami', 'A')
+ON CONFLICT DO NOTHING;
+
+-- Vuelos de prueba: los 4 tramos del viaje 1 y uno suelto de otra aerolínea
+INSERT INTO public."Vuelos" ("IdVuelo", "AeropuertoOrigen", "AeropuertoDestino", "NumeroVuelo", "TipoVuelo", "Fecha", "Aerolinea", "MismaReserva") VALUES
+(1, 4, 2, 'PRU1451', 'N', '2027-07-10 06:30:00', 'Aerolíneas Argentinas', true),
+(2, 1, 8, 'PRU1302', 'I', '2027-07-10 23:15:00', 'Aerolíneas Argentinas', true),
+(3, 8, 1, 'PRU1303', 'I', '2027-07-31 20:00:00', 'Aerolíneas Argentinas', true),
+(4, 2, 4, 'PRU1460', 'N', '2027-08-01 14:00:00', 'Aerolíneas Argentinas', true),
+(5, 1, 12, 'PRU0246', 'I', '2028-01-20 21:30:00', 'British Airways', false)
+ON CONFLICT DO NOTHING;
+
+-- Viajes de prueba. FechaSalida a las 00:00: el del viaje 1 es el día del vuelo internacional de ida.
+INSERT INTO public."Viajes" ("IdViaje", "IdPrograma", "VueloNacionalIda", "VueloNacionalVuelta", "VueloInternacionalIda", "VueloInternacionalVuelta", "FechaSalida") VALUES
+(1, 1, 1, 4, 2, 3, '2027-07-10 00:00:00'),
+(2, 1, NULL, NULL, NULL, NULL, '2028-01-15 00:00:00')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public."ViajesPasajeros" ("IdPasajero", "IdViaje") VALUES
+(144, 1), (145, 1), (146, 1), (147, 1), (148, 1),
+(149, 2)
+ON CONFLICT DO NOTHING;
+
+-- Plan de cuotas del viaje 1
+INSERT INTO public."CuotasViaje" ("IdCuota", "IdViaje", "NumeroCuota", "Monto", "FechaVencimiento", "Estado") VALUES
+(1, 1, 1, 1500.00, '2026-04-10', 'A'),
+(2, 1, 2, 500.00, '2026-05-10', 'A'),
+(3, 1, 3, 500.00, '2026-06-10', 'A'),
+(4, 1, 4, 500.00, '2026-07-10', 'A'),
+(5, 1, 5, 500.00, '2026-08-10', 'A'),
+(6, 1, 6, 500.00, '2026-09-10', 'A'),
+(7, 1, 7, 500.00, '2026-10-10', 'A'),
+(8, 1, 8, 500.00, '2026-11-10', 'A'),
+(9, 1, 9, 500.00, '2026-12-10', 'A'),
+(10, 1, 10, 500.00, '2027-01-10', 'A'),
+(11, 1, 11, 500.00, '2027-02-10', 'A'),
+(12, 1, 12, 500.00, '2027-03-10', 'A')
+ON CONFLICT DO NOTHING;
+
+-- Pagos por inscripción: sin NumeroCuota, se aplican por orden de vencimiento
+INSERT INTO public."Pagos" ("IdPago", "IdPasajero", "IdViaje", "IdMedioDePago", "NumeroCuota", "MontoAbonado", "FechaPago") VALUES
+(75, 144, 1, 2, NULL, 1500.00, '2026-04-05 10:00:00'),
+(76, 144, 1, 2, NULL, 3500.00, '2026-11-05 10:00:00'),
+(77, 145, 1, 1, NULL, 1500.00, '2026-04-08 11:00:00'),
+(78, 145, 1, 5, NULL, 2500.00, '2026-09-08 11:00:00'),
+(79, 146, 1, 2, NULL, 4200.00, '2026-09-01 09:30:00'),
+(80, 147, 1, 3, NULL, 1500.00, '2026-04-10 16:00:00')
+ON CONFLICT DO NOTHING;
+
 -- Reajuste de secuencias de identidad
 SELECT setval(pg_get_serial_sequence('public."Institucion"', 'IdInstitucion'), COALESCE((SELECT MAX("IdInstitucion") FROM public."Institucion"), 1));
 SELECT setval(pg_get_serial_sequence('public."Pasaportes"', 'IdPasaporte'), COALESCE((SELECT MAX("IdPasaporte") FROM public."Pasaportes"), 1));
@@ -859,6 +927,7 @@ SELECT setval(pg_get_serial_sequence('public."MediosDePago"', 'IdMedioDePago'), 
 SELECT setval(pg_get_serial_sequence('public."Pagos"', 'IdPago'), (SELECT MAX("IdPago") FROM public."Pagos"));
 SELECT setval(pg_get_serial_sequence('public."Vuelos"', 'IdVuelo'), (SELECT MAX("IdVuelo") FROM public."Vuelos"));
 SELECT setval(pg_get_serial_sequence('public."Viajes"', 'IdViaje'), (SELECT MAX("IdViaje") FROM public."Viajes"));
+SELECT setval(pg_get_serial_sequence('public."CuotasViaje"', 'IdCuota'), (SELECT MAX("IdCuota") FROM public."CuotasViaje"));
 
 COMMIT;
 
@@ -868,6 +937,7 @@ COMMIT;
 
 SELECT * FROM public. "Viajes" ;
 SELECT * FROM public. "ViajesPasajeros" ;
+SELECT * FROM public. "CuotasViaje" ;
 SELECT * FROM public. "Vuelos" ;
 SELECT * FROM public. "Pagos" ;
 SELECT * FROM public. "MediosDePago" ;
