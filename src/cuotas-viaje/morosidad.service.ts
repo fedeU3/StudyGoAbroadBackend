@@ -2,15 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { hoy } from '../common/validators/formats';
 import {
-  AlertaMorosidad,
   CuotaAplicada,
   MONEDA,
   SaldoInscripcion,
   aCentavos,
   alertaDe,
   deCentavos,
-  morosidadPorPasajero,
-  resumenMorosidad,
   saldosPorInscripcion,
 } from './morosidad';
 
@@ -62,17 +59,6 @@ export class MorosidadService {
   // Sin filtros trae todas las inscripciones con plan de cuotas
   cuotasAplicadas(filtro: { idsPasajeros?: number[]; idViaje?: number } = {}): Promise<CuotaAplicada[]> {
     return this.dataSource.query<CuotaAplicada[]>(CUOTAS_APLICADAS_SQL, [filtro.idsPasajeros ?? null, filtro.idViaje ?? null]);
-  }
-
-  // Morosidad de cada pasajero pedido. Los que no tienen plan de cuotas están al día.
-  async porPasajero(idsPasajeros: number[], fecha = hoy()) {
-    const resultado = new Map<number, { mesesAdeudados: number; alertaMorosidad: AlertaMorosidad }>();
-    if (!idsPasajeros.length) return resultado;
-
-    const meses = morosidadPorPasajero(await this.cuotasAplicadas({ idsPasajeros }), fecha);
-    for (const id of idsPasajeros) resultado.set(id, resumenMorosidad(meses.get(id) ?? 0));
-
-    return resultado;
   }
 
   // Saldo de cada inscripción de pasajeros activos (incluye las que están saldadas)

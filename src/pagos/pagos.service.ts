@@ -4,8 +4,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { PagosEntity } from './pagos.entity';
 import { PasajerosEntity } from '../pasajeros/pasajeros.entity';
 import { ViajesPasajerosEntity } from '../viajes-pasajeros/viajes-pasajeros.entity';
+import { ViajesEntity } from '../viajes/viajes.entity';
+import { CuotasViajeEntity } from '../cuotas-viaje/cuotas-viaje.entity';
 import { CreatePagoDto } from './dto/create-pago.dto';
 import { UpdatePagoDto } from './dto/update-pago.dto';
+import { MONEDA } from '../cuotas-viaje/morosidad';
+import { aplicarPago } from './recibo';
 
 @Injectable()
 export class PagosService {
@@ -16,6 +20,10 @@ export class PagosService {
     private readonly pasajerosRepository: Repository<PasajerosEntity>,
     @InjectRepository(ViajesPasajerosEntity)
     private readonly viajesPasajerosRepository: Repository<ViajesPasajerosEntity>,
+    @InjectRepository(ViajesEntity)
+    private readonly viajesRepository: Repository<ViajesEntity>,
+    @InjectRepository(CuotasViajeEntity)
+    private readonly cuotasRepository: Repository<CuotasViajeEntity>,
   ) { }
 
   // Historial del pasajero (de todos sus viajes) con el total abonado.
@@ -50,6 +58,80 @@ export class PagosService {
       fechaPago: new Date(dto.fechaPago),
     });
     return this.pagosRepository.save(pago);
+  }
+
+  // Todo lo que va en el recibo impreso. El saldo es el del viaje después de este pago:
+  // cuentan los pagos anteriores (por fecha) y este, no los posteriores.
+  async getRecibo(id: number) {
+    const pago = await this.pagosRepository.findOne({
+      where: { idPago: id },
+      relations: { medioDePago: true, pasajero: { institucion: true } },
+    });
+    if (!pago) {
+      throw new NotFoundException(`Pago con id ${id} no encontrado`);
+    }
+
+    const { pasajero } = pago;
+    const recibo = {
+      numeroRecibo: pago.idPago,
+      fechaPago: pago.fechaPago,
+      montoAbonado: pago.montoAbonado,
+      moneda: MONEDA,
+      medioDePago: { idMedioDePago: pago.medioDePago.idMedioDePago, medioDePago: pago.medioDePago.medioDePago },
+      pasajero: {
+        idPasajero: pasajero.idPasajero,
+        nombres: pasajero.nombres,
+        apellido: pasajero.apellido,
+        dni: pasajero.dni,
+        institucion: { idInstitucion: pasajero.institucion.idInstitucion, institucion: pasajero.institucion.institucion },
+      },
+    };
+
+    // Pagos cargados antes del plan de cuotas: no están asociados a un viaje
+    if (pago.idViaje === null) {
+      const sinCuotas: ReturnType<typeof aplicarPago>['cuotasCubiertas'] = [];
+      return { ...recibo, viaje: null, cuotasCubiertas: sinCuotas, estadoCuenta: null };
+    }
+
+    const viaje = await this.viajesRepository.findOne({
+      where: { idViaje: pago.idViaje },
+      relations: { programa: true },
+    });
+    const cuotas = await this.cuotasRepository.find({
+      where: { idViaje: pago.idViaje, estado: 'A' },
+      order: { fechaVencimiento: 'ASC', numeroCuota: 'ASC' },
+    });
+
+    // Anteriores = fecha menor, o misma fecha y cargados antes
+    const fila = await this.pagosRepository
+      .createQueryBuilder('pago')
+      .select('COALESCE(SUM(pago.montoAbonado), 0)::text', 'total')
+      .where('pago.idPasajero = :idPasajero AND pago.idViaje = :idViaje', {
+        idPasajero: pago.idPasajero,
+        idViaje: pago.idViaje,
+      })
+      .andWhere('(pago.fechaPago < :fecha OR (pago.fechaPago = :fecha AND pago.idPago < :idPago))', {
+        fecha: pago.fechaPago,
+        idPago: pago.idPago,
+      })
+      .getRawOne<{ total: string }>();
+
+    const { cuotasCubiertas, ...estadoCuenta } = aplicarPago(
+      cuotas.map(({ idCuota, numeroCuota, monto, fechaVencimiento }) => ({ idCuota, numeroCuota, monto, fechaVencimiento })),
+      fila?.total ?? '0.00',
+      pago.montoAbonado,
+    );
+
+    return {
+      ...recibo,
+      viaje: viaje && {
+        idViaje: viaje.idViaje,
+        fechaSalida: viaje.fechaSalida,
+        programa: { idPrograma: viaje.programa.idPrograma, nombrePrograma: viaje.programa.nombrePrograma },
+      },
+      cuotasCubiertas,
+      estadoCuenta,
+    };
   }
 
   // También sirve para asignarle el viaje a un pago viejo que no lo tiene
