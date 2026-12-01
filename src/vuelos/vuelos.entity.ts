@@ -35,6 +35,13 @@ export class VuelosEntity {
   @Column('timestamp', { name: 'Fecha' })
   fecha: Date;
 
+  @Column('varchar', { name: 'Aerolinea', length: 100 })
+  aerolinea: string;
+
+  // Se carga a mano: los tramos nacional e internacional están en la misma reserva
+  @Column('boolean', { name: 'MismaReserva', default: false })
+  mismaReserva: boolean;
+
   // =========================
   // Relaciones
   // =========================

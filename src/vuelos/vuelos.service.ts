@@ -24,6 +24,7 @@ export class VuelosService {
       filtros.fecha = LessThanOrEqual(new Date(query.hasta));
     }
     if (query.numeroVuelo) filtros.numeroVuelo = ILike(`%${query.numeroVuelo}%`);
+    if (query.aerolinea) filtros.aerolinea = ILike(`%${query.aerolinea}%`);
 
     // El aeropuerto puede ser el de origen o el de destino (OR)
     const where = query.idAeropuerto
@@ -60,7 +61,11 @@ export class VuelosService {
   create(dto: CreateVueloDto) {
     this.validarAeropuertos(dto.idAeropuertoOrigen, dto.idAeropuertoDestino);
 
-    const vuelo = this.vuelosRepository.create({ ...dto, fecha: new Date(dto.fecha) });
+    const vuelo = this.vuelosRepository.create({
+      ...dto,
+      fecha: new Date(dto.fecha),
+      mismaReserva: dto.mismaReserva ?? false,
+    });
     return this.vuelosRepository.save(vuelo);
   }
 

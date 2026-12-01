@@ -19,4 +19,9 @@ export class VuelosQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   numeroVuelo?: string;
+
+  // Busca por parte del nombre, sin distinguir mayúsculas
+  @IsOptional()
+  @IsString()
+  aerolinea?: string;
 }
