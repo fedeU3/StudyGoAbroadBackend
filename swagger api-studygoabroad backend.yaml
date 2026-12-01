@@ -1450,11 +1450,80 @@ components:
           $ref: "#/components/schemas/Monto"
         saldo:
           $ref: "#/components/schemas/Monto"
+        moneda:
+          $ref: "#/components/schemas/Moneda"
         mesesAdeudados:
           type: integer
           example: 2
         alertaMorosidad:
           $ref: "#/components/schemas/AlertaMorosidad"
+    Moneda:
+      type: string
+      description: Todos los montos del sistema están en libras esterlinas. Se informa en las respuestas de saldos.
+      enum: [GBP]
+      example: "GBP"
+    SaldoPendiente:
+      type: object
+      description: Saldo de una inscripción (pasajero + viaje). `totalAbonado` son los pagos registrados aplicados al plan; `saldo` y `saldoVencido` son calculados.
+      properties:
+        idPasajero:
+          type: integer
+          example: 146
+        nombres:
+          type: string
+          example: "Clara"
+        apellido:
+          type: string
+          example: "Scarso Lestard"
+        idViaje:
+          type: integer
+          example: 1
+        nombrePrograma:
+          type: string
+          example: "Study and Travel Miami"
+        totalPlan:
+          $ref: "#/components/schemas/Monto"
+        totalAbonado:
+          $ref: "#/components/schemas/Monto"
+        saldo:
+          description: totalPlan − totalAbonado
+          allOf:
+            - $ref: "#/components/schemas/Monto"
+        saldoVencido:
+          description: Parte del saldo de cuotas ya vencidas
+          allOf:
+            - $ref: "#/components/schemas/Monto"
+        mesesAdeudados:
+          type: integer
+          example: 2
+        alertaMorosidad:
+          $ref: "#/components/schemas/AlertaMorosidad"
+    SaldosPendientesPaginados:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaldoPendiente"
+        total:
+          type: integer
+          example: 12
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        moneda:
+          $ref: "#/components/schemas/Moneda"
+        totales:
+          type: object
+          description: Suma de todas las inscripciones filtradas (no solo de la página)
+          properties:
+            saldo:
+              $ref: "#/components/schemas/Monto"
+            saldoVencido:
+              $ref: "#/components/schemas/Monto"
     CuotaDelMes:
       allOf:
         - $ref: "#/components/schemas/CuotaEstadoCuenta"
@@ -1521,6 +1590,18 @@ components:
               type: integer
               description: Más de 3 cuotas vencidas sin cubrir
               example: 2
+        saldoPendiente:
+          type: object
+          description: Lo que falta cobrar de los planes de cuotas de los pasajeros activos
+          properties:
+            total:
+              $ref: "#/components/schemas/Monto"
+            vencido:
+              description: Parte del total de cuotas ya vencidas
+              allOf:
+                - $ref: "#/components/schemas/Monto"
+            moneda:
+              $ref: "#/components/schemas/Moneda"
 
 paths:
   # =========================
@@ -3067,5 +3148,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Dashboard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /dashboard/saldos-pendientes:
+    get:
+      tags:
+        - Dashboard
+      summary: Inscripciones con saldo pendiente (paginado)
+      description: >-
+        Pasajeros activos que todavía deben algo de su plan de cuotas, una fila por viaje.
+        Saldo = total de las cuotas activas del viaje − total abonado. Los pagos se aplican en cascada
+        por orden de vencimiento, así que pagar de más un mes cubre las cuotas siguientes.
+        Los pagos sin viaje no cuentan. Ordenado por saldo vencido y después saldo total (de mayor a menor).
+      operationId: getSaldosPendientes
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: idViaje
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: alertaMorosidad
+          required: false
+          schema:
+            $ref: "#/components/schemas/AlertaMorosidad"
+      responses:
+        "200":
+          description: Página de saldos pendientes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaldosPendientesPaginados"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"

@@ -4,10 +4,20 @@ import { hoy } from '../common/validators/formats';
 import {
   AlertaMorosidad,
   CuotaAplicada,
+  MONEDA,
+  SaldoInscripcion,
+  aCentavos,
   alertaDe,
+  deCentavos,
   morosidadPorPasajero,
   resumenMorosidad,
+  saldosPorInscripcion,
 } from './morosidad';
+
+export interface SaldoPasajero extends SaldoInscripcion {
+  nombres: string;
+  apellido: string;
+}
 
 // Por cada inscripción (pasajero + viaje), cada cuota activa del viaje con lo que
 // se le aplicó de los pagos. Los pagos se aplican por orden de vencimiento: a una
@@ -65,23 +75,41 @@ export class MorosidadService {
     return resultado;
   }
 
-  // Pasajeros activos en amarillo y en rojo, para el dashboard
-  async contarAlertas(fecha = hoy()) {
-    const activos = await this.dataSource.query<{ idPasajero: number }[]>(
-      `SELECT "IdPasajero" AS "idPasajero" FROM "Pasajeros" WHERE "Estado" = 'A'`,
+  // Saldo de cada inscripción de pasajeros activos (incluye las que están saldadas)
+  async saldosPasajerosActivos(fecha = hoy()): Promise<SaldoPasajero[]> {
+    const activos = await this.dataSource.query<{ idPasajero: number; nombres: string; apellido: string }[]>(
+      `SELECT "IdPasajero" AS "idPasajero", "Nombres" AS "nombres", "Apellido" AS "apellido"
+       FROM "Pasajeros" WHERE "Estado" = 'A'`,
     );
-    const idsActivos = new Set(activos.map((fila) => fila.idPasajero));
-    const meses = morosidadPorPasajero(await this.cuotasAplicadas(), fecha);
+    const porId = new Map(activos.map((pasajero) => [pasajero.idPasajero, pasajero]));
 
-    let amarillo = 0;
-    let rojo = 0;
-    for (const [idPasajero, cantidad] of meses) {
-      if (!idsActivos.has(idPasajero)) continue;
-      const alerta = alertaDe(cantidad);
-      if (alerta === 'AMARILLO') amarillo++;
-      if (alerta === 'ROJO') rojo++;
+    return saldosPorInscripcion(await this.cuotasAplicadas(), fecha).flatMap((saldo) => {
+      const pasajero = porId.get(saldo.idPasajero);
+      return pasajero ? [{ ...saldo, nombres: pasajero.nombres, apellido: pasajero.apellido }] : [];
+    });
+  }
+
+  // Indicadores de cobranza del dashboard: alertas por pasajero y saldo total adeudado
+  async resumen(fecha = hoy()) {
+    const saldos = await this.saldosPasajerosActivos(fecha);
+
+    // Por pasajero cuenta la peor de sus inscripciones
+    const peor = new Map<number, number>();
+    for (const { idPasajero, mesesAdeudados } of saldos) {
+      peor.set(idPasajero, Math.max(peor.get(idPasajero) ?? 0, mesesAdeudados));
     }
+    const alertas = [...peor.values()].map(alertaDe);
 
-    return { amarillo, rojo };
+    return {
+      morosidad: {
+        amarillo: alertas.filter((alerta) => alerta === 'AMARILLO').length,
+        rojo: alertas.filter((alerta) => alerta === 'ROJO').length,
+      },
+      saldoPendiente: {
+        total: deCentavos(saldos.reduce((suma, saldo) => suma + aCentavos(saldo.saldo), 0)),
+        vencido: deCentavos(saldos.reduce((suma, saldo) => suma + aCentavos(saldo.saldoVencido), 0)),
+        moneda: MONEDA,
+      },
+    };
   }
 }

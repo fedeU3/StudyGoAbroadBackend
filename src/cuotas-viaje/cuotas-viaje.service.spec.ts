@@ -130,6 +130,7 @@ describe('CuotasViajeService', () => {
       expect(estado.cuotas[1].saldo).toBe('300.00');
       expect(estado.totalPlan).toBe('2500.00');
       expect(estado.saldo).toBe('800.00');
+      expect(estado.moneda).toBe('GBP');
       expect(estado.mesesAdeudados).toBe(1);
       expect(estado.alertaMorosidad).toBe('AMARILLO');
     });
