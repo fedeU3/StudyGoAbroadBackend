@@ -25,6 +25,21 @@ describe('PasajerosQueryDto', () => {
     expect(errores).toHaveLength(1);
   });
 
+  it('separa estadoInfo por comas y rechaza valores desconocidos', async () => {
+    const ok = await convertir({ estadoInfo: 'BASICA,INCOMPLETA' });
+    expect(ok.errores).toHaveLength(0);
+    expect(ok.dto.estadoInfo).toEqual(['BASICA', 'INCOMPLETA']);
+
+    const mal = await convertir({ estadoInfo: 'VERDE' });
+    expect(mal.errores).toHaveLength(1);
+  });
+
+  it('convierte soloIncompletos a booleano', async () => {
+    const { dto, errores } = await convertir({ soloIncompletos: 'true' });
+    expect(errores).toHaveLength(0);
+    expect(dto.soloIncompletos).toBe(true);
+  });
+
   it('valida mesVencimiento y soloPendientes', async () => {
     const ok = await convertir({ mesVencimiento: '2026-12', soloPendientes: 'true' });
     expect(ok.errores).toHaveLength(0);

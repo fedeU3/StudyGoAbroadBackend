@@ -64,6 +64,31 @@ export class PasajerosEntity {
   @Column('varchar', { name: 'Dieta', length: 120, nullable: true })
   dieta: string | null;
 
+  // Trámites del viaje: link al documento y si ya está hecho
+  @Column('varchar', { name: 'LinkETA', length: 500, nullable: true })
+  linkETA: string | null;
+
+  @Column('boolean', { name: 'ETAHecha', default: false })
+  etaHecha: boolean;
+
+  // Autorización de viaje de Migraciones o de escribanía
+  @Column('varchar', { name: 'LinkAutorizacion', length: 500, nullable: true })
+  linkAutorizacion: string | null;
+
+  // MIGRACIONES | ESCRIBANIA (check CK_TipoAutorizacion)
+  @Column('varchar', { name: 'TipoAutorizacion', length: 11, nullable: true })
+  tipoAutorizacion: string | null;
+
+  @Column('boolean', { name: 'AutorizacionHecha', default: false })
+  autorizacionHecha: boolean;
+
+  // Nombre de la asistencia al viajero contratada
+  @Column('varchar', { name: 'AsistenciaViajero', length: 60, nullable: true })
+  asistenciaViajero: string | null;
+
+  @Column('boolean', { name: 'AsistenciaHecha', default: false })
+  asistenciaHecha: boolean;
+
   @Column('char', { name: 'Estado', length: 1 })
   estado: string;
 

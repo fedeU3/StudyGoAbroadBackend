@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { FindOptionsWhere, ILike, In, Repository } from 'typeorm';
+import { FindOptionsSelect, FindOptionsWhere, ILike, In, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PasajerosEntity } from './pasajeros.entity';
 import { CreatePasajeroDto } from './dto/create-pasajero.dto';
@@ -19,6 +19,7 @@ import {
   resumenMorosidad,
   saldoCuota,
 } from '../cuotas-viaje/morosidad';
+import { CAMPOS_CONTACTO, CAMPOS_PASAJERO, ESTADOS_INFO, EstadoInfo, completitud } from './completitud';
 
 // Campos del listado: alergia y dieta solo se muestran en el detalle
 const LISTADO_SELECT = {
@@ -35,15 +36,36 @@ const LISTADO_SELECT = {
   nacionalidad: true,
   domicilio: true,
   email: true,
+  linkETA: true,
+  etaHecha: true,
+  linkAutorizacion: true,
+  tipoAutorizacion: true,
+  autorizacionHecha: true,
+  asistenciaViajero: true,
+  asistenciaHecha: true,
   estado: true,
   institucion: { idInstitucion: true, institucion: true },
 };
 
-type PasajeroListado = PasajerosEntity & {
-  mesesAdeudados: number;
-  alertaMorosidad: AlertaMorosidad;
-  pagosDelMes?: ReturnType<typeof cuotaDelMes>[];
-};
+// Lo que necesita el indicador de completitud, incluidos alergia, dieta y los contactos
+const COMPLETITUD_SELECT = {
+  idPasajero: true,
+  ...Object.fromEntries(CAMPOS_PASAJERO.map((campo) => [campo, true])),
+  contactos: {
+    idContacto: true,
+    estado: true,
+    ...Object.fromEntries(CAMPOS_CONTACTO.map((campo) => [campo, true])),
+  },
+} as FindOptionsSelect<PasajerosEntity>;
+
+type Completitud = ReturnType<typeof completitud>;
+
+type PasajeroListado = PasajerosEntity &
+  Completitud & {
+    mesesAdeudados: number;
+    alertaMorosidad: AlertaMorosidad;
+    pagosDelMes?: ReturnType<typeof cuotaDelMes>[];
+  };
 
 // Cuota que vence en el mes pedido, tal como se muestra en el listado
 function cuotaDelMes(cuota: CuotaAplicada, fecha: string) {
@@ -90,12 +112,14 @@ export class PasajerosService {
 
     const fecha = hoy();
     const mes = query.mesVencimiento;
+    const estadosInfo = this.estadosInfoPedidos(query);
     let items: PasajerosEntity[];
     let total: number;
     let cuotas: CuotaAplicada[];
+    let completitudes: Map<number, Completitud> | undefined;
     let idsFiltrados: number[] = [];
 
-    if (!query.alertaMorosidad?.length && !mes) {
+    if (!query.alertaMorosidad?.length && !mes && !estadosInfo) {
       [items, total] = await this.pasajerosRepository.findAndCount({
         select: LISTADO_SELECT,
         relations: { institucion: true },
@@ -106,7 +130,7 @@ export class PasajerosService {
       });
       cuotas = await this.cuotasDe(items.map((pasajero) => pasajero.idPasajero));
     } else {
-      // La morosidad y los vencimientos se calculan, así que estos filtros se aplican
+      // La morosidad, los vencimientos y la completitud se calculan, así que estos filtros se aplican
       // sobre todos los pasajeros que pasan los demás filtros y recién después se pagina:
       // así `total` es correcto.
       const candidatos = await this.pasajerosRepository.find({
@@ -131,6 +155,14 @@ export class PasajerosService {
         );
         idsFiltrados = idsFiltrados.filter((id) => conCuotaEnElMes.has(id));
       }
+      if (estadosInfo) {
+        const calculadas = await this.completitudDe(idsFiltrados);
+        idsFiltrados = idsFiltrados.filter((id) => {
+          const estado = calculadas.get(id)?.estadoInfo;
+          return estado !== undefined && estadosInfo.includes(estado);
+        });
+        completitudes = calculadas;
+      }
 
       total = idsFiltrados.length;
       const pagina = idsFiltrados.slice((query.page - 1) * query.limit, query.page * query.limit);
@@ -146,8 +178,10 @@ export class PasajerosService {
     }
 
     const meses = morosidadPorPasajero(cuotas, fecha);
+    completitudes ??= await this.completitudDe(items.map((pasajero) => pasajero.idPasajero));
     const listado: PasajeroListado[] = items.map((pasajero) => ({
       ...pasajero,
+      ...(completitudes.get(pasajero.idPasajero) ?? { estadoInfo: 'INCOMPLETA', camposFaltantes: [] }),
       ...resumenMorosidad(meses.get(pasajero.idPasajero) ?? 0),
       ...(mes
         ? {
@@ -175,6 +209,29 @@ export class PasajerosService {
 
   private cuotasDe(idsPasajeros: number[]) {
     return idsPasajeros.length ? this.morosidadService.cuotasAplicadas({ idsPasajeros }) : Promise.resolve([]);
+  }
+
+  // estadoInfo pedido en la query, con soloIncompletos aplicado. undefined = sin filtro.
+  private estadosInfoPedidos(query: PasajerosQueryDto): EstadoInfo[] | undefined {
+    let estados = query.estadoInfo?.length ? (query.estadoInfo as EstadoInfo[]) : undefined;
+    if (query.soloIncompletos) {
+      estados = (estados ?? [...ESTADOS_INFO]).filter((estado) => estado !== 'COMPLETA');
+    }
+    return estados;
+  }
+
+  // Se consulta aparte del listado porque necesita alergia, dieta y los contactos,
+  // que el listado no devuelve
+  private async completitudDe(ids: number[]) {
+    if (!ids.length) return new Map<number, Completitud>();
+
+    const pasajeros = await this.pasajerosRepository.find({
+      select: COMPLETITUD_SELECT,
+      relations: { contactos: true },
+      where: { idPasajero: In(ids) },
+    });
+
+    return new Map(pasajeros.map((pasajero) => [pasajero.idPasajero, completitud(pasajero)]));
   }
 
   // Pasajeros de una institucion, sin alergia ni dieta
@@ -225,6 +282,7 @@ export class PasajerosService {
     // dejaria afuera al pasajero que no tiene contactos.
     return {
       ...pasajero,
+      ...completitud(item),
       ...morosidad,
       viajes,
       contactos: contactos.filter((contacto) => contacto.estado === 'A'),
