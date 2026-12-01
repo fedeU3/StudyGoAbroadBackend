@@ -4,6 +4,10 @@
 // orden de vencimiento (eso lo calcula la consulta de MorosidadService, que trae
 // cuánto se aplicó a cada cuota). Acá se decide el estado de cada cuota y la alerta.
 
+// Todos los montos del sistema (programas, cuotas y pagos) están en libras esterlinas.
+// No hay columna de moneda: se informa en las respuestas de saldos para que el front muestre £.
+export const MONEDA = 'GBP';
+
 export const ALERTAS_MOROSIDAD = ['AL_DIA', 'AMARILLO', 'ROJO'] as const;
 export type AlertaMorosidad = (typeof ALERTAS_MOROSIDAD)[number];
 
@@ -33,8 +37,8 @@ export function aCentavos(monto: string): number {
 }
 
 export function deCentavos(centavos: number): string {
-  const pesos = Math.trunc(centavos / 100);
-  return `${pesos}.${String(centavos % 100).padStart(2, '0')}`;
+  const libras = Math.trunc(centavos / 100);
+  return `${libras}.${String(centavos % 100).padStart(2, '0')}`;
 }
 
 // Una cuota vence el día de su vencimiento: recién al día siguiente se adeuda
@@ -71,6 +75,53 @@ export function morosidadPorPasajero(cuotas: CuotaAplicada[], hoy: string) {
   }
 
   return peor;
+}
+
+// Saldo de una inscripción (pasajero + viaje). totalAbonado es lo que se aplicó de los
+// pagos registrados; saldo y saldoVencido son calculados a partir del plan de cuotas.
+export interface SaldoInscripcion {
+  idPasajero: number;
+  idViaje: number;
+  nombrePrograma: string;
+  totalPlan: string;
+  totalAbonado: string;
+  saldo: string;
+  saldoVencido: string;
+  mesesAdeudados: number;
+  alertaMorosidad: AlertaMorosidad;
+}
+
+// Regla del saldo pendiente: total del plan de cuotas activas del viaje menos lo abonado.
+// Como los pagos se aplican en cascada por vencimiento, pagar de más un mes cubre las cuotas siguientes.
+// saldoVencido es la parte del saldo que corresponde a cuotas ya vencidas.
+export function saldosPorInscripcion(cuotas: CuotaAplicada[], hoy: string): SaldoInscripcion[] {
+  const porInscripcion = new Map<string, CuotaAplicada[]>();
+  for (const cuota of cuotas) {
+    const clave = `${cuota.idPasajero}-${cuota.idViaje}`;
+    porInscripcion.set(clave, [...(porInscripcion.get(clave) ?? []), cuota]);
+  }
+
+  return [...porInscripcion.values()].map((cuotasInscripcion) => {
+    const { idPasajero, idViaje, nombrePrograma } = cuotasInscripcion[0];
+    const sumar = (lista: CuotaAplicada[], valor: (cuota: CuotaAplicada) => number) =>
+      lista.reduce((suma, cuota) => suma + valor(cuota), 0);
+
+    const totalPlan = sumar(cuotasInscripcion, (cuota) => aCentavos(cuota.monto));
+    const totalAbonado = sumar(cuotasInscripcion, (cuota) => aCentavos(cuota.aplicado));
+    const vencidas = cuotasInscripcion.filter((cuota) => estadoCuota(cuota, hoy) === 'VENCIDA');
+    const saldoVencido = sumar(vencidas, (cuota) => aCentavos(cuota.monto) - aCentavos(cuota.aplicado));
+
+    return {
+      idPasajero,
+      idViaje,
+      nombrePrograma,
+      totalPlan: deCentavos(totalPlan),
+      totalAbonado: deCentavos(totalAbonado),
+      saldo: deCentavos(totalPlan - totalAbonado),
+      saldoVencido: deCentavos(saldoVencido),
+      ...resumenMorosidad(vencidas.length),
+    };
+  });
 }
 
 // Resultado para un pasajero sin plan de cuotas: está al día

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { MorosidadService } from '../cuotas-viaje/morosidad.service';
+import { MONEDA, aCentavos, deCentavos } from '../cuotas-viaje/morosidad';
+import { SaldosPendientesQueryDto } from './dto/saldos-pendientes-query.dto';
 
 const DIAS_PASAPORTES_POR_VENCER = 180;
 
@@ -43,8 +45,39 @@ export class DashboardService {
         total: { cantidad: fila.pagosTotalCantidad, monto: fila.pagosTotalMonto },
       },
       pasaportesPorVencer: fila.pasaportesPorVencer,
-      // Pasajeros activos con 1 a 3 cuotas vencidas sin pagar (amarillo) o más de 3 (rojo)
-      morosidad: await this.morosidadService.contarAlertas(),
+      // morosidad: pasajeros activos con 1 a 3 cuotas vencidas sin pagar (amarillo) o más de 3 (rojo)
+      // saldoPendiente: lo que falta cobrar de los planes de cuotas, total y vencido
+      ...(await this.morosidadService.resumen()),
+    };
+  }
+
+  // Inscripciones de pasajeros activos que todavía deben algo. Primero las que tienen
+  // más deuda vencida. El saldo se calcula en memoria, así que se filtra y pagina acá.
+  async getSaldosPendientes(query: SaldosPendientesQueryDto) {
+    const { page, limit, idViaje, alertaMorosidad } = query;
+    const pendientes = (await this.morosidadService.saldosPasajerosActivos())
+      .filter((saldo) => aCentavos(saldo.saldo) > 0)
+      .filter((saldo) => idViaje === undefined || saldo.idViaje === idViaje)
+      .filter((saldo) => alertaMorosidad === undefined || saldo.alertaMorosidad === alertaMorosidad)
+      .sort(
+        (a, b) =>
+          aCentavos(b.saldoVencido) - aCentavos(a.saldoVencido) ||
+          aCentavos(b.saldo) - aCentavos(a.saldo) ||
+          a.apellido.localeCompare(b.apellido) ||
+          a.nombres.localeCompare(b.nombres),
+      );
+
+    const sumar = (campo: 'saldo' | 'saldoVencido') =>
+      deCentavos(pendientes.reduce((suma, saldo) => suma + aCentavos(saldo[campo]), 0));
+
+    return {
+      items: pendientes.slice((page - 1) * limit, page * limit),
+      total: pendientes.length,
+      page,
+      limit,
+      moneda: MONEDA,
+      // De todas las inscripciones filtradas, no solo de la página
+      totales: { saldo: sumar('saldo'), saldoVencido: sumar('saldoVencido') },
     };
   }
 }
