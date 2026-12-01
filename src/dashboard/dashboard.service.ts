@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { MorosidadService } from '../cuotas-viaje/morosidad.service';
 
 const DIAS_PASAPORTES_POR_VENCER = 180;
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly dataSource: DataSource) { }
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly morosidadService: MorosidadService,
+  ) { }
 
   // Todos los indicadores en una sola consulta
   async getResumen() {
@@ -39,6 +43,8 @@ export class DashboardService {
         total: { cantidad: fila.pagosTotalCantidad, monto: fila.pagosTotalMonto },
       },
       pasaportesPorVencer: fila.pasaportesPorVencer,
+      // Pasajeros activos con 1 a 3 cuotas vencidas sin pagar (amarillo) o más de 3 (rojo)
+      morosidad: await this.morosidadService.contarAlertas(),
     };
   }
 }

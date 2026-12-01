@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { FindOptionsWhere, ILike, Repository } from 'typeorm';
+import { FindOptionsWhere, ILike, In, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PasajerosEntity } from './pasajeros.entity';
 import { CreatePasajeroDto } from './dto/create-pasajero.dto';
@@ -7,6 +7,18 @@ import { UpdatePasajeroDto } from './dto/update-pasajero.dto';
 import { PasajerosQueryDto } from './dto/pasajeros-query.dto';
 import { Paginated } from '../common/dto/pagination-query.dto';
 import { hoy } from '../common/validators/formats';
+import { MorosidadService } from '../cuotas-viaje/morosidad.service';
+import {
+  AlertaMorosidad,
+  CuotaAplicada,
+  aCentavos,
+  alertaDe,
+  deCentavos,
+  estadoCuota,
+  morosidadPorPasajero,
+  resumenMorosidad,
+  saldoCuota,
+} from '../cuotas-viaje/morosidad';
 
 // Campos del listado: alergia y dieta solo se muestran en el detalle
 const LISTADO_SELECT = {
@@ -27,14 +39,42 @@ const LISTADO_SELECT = {
   institucion: { idInstitucion: true, institucion: true },
 };
 
+type PasajeroListado = PasajerosEntity & {
+  mesesAdeudados: number;
+  alertaMorosidad: AlertaMorosidad;
+  pagosDelMes?: ReturnType<typeof cuotaDelMes>[];
+};
+
+// Cuota que vence en el mes pedido, tal como se muestra en el listado
+function cuotaDelMes(cuota: CuotaAplicada, fecha: string) {
+  return {
+    idViaje: cuota.idViaje,
+    nombrePrograma: cuota.nombrePrograma,
+    idCuota: cuota.idCuota,
+    numeroCuota: cuota.numeroCuota,
+    monto: cuota.monto,
+    fechaVencimiento: cuota.fechaVencimiento,
+    aplicado: cuota.aplicado,
+    saldo: saldoCuota(cuota),
+    estado: estadoCuota(cuota, fecha),
+  };
+}
+
 @Injectable()
 export class PasajerosService {
   constructor(
     @InjectRepository(PasajerosEntity)
     private readonly pasajerosRepository: Repository<PasajerosEntity>,
+    private readonly morosidadService: MorosidadService,
   ) { }
 
-  async getAll(query: PasajerosQueryDto): Promise<Paginated<PasajerosEntity>> {
+  async getAll(
+    query: PasajerosQueryDto,
+  ): Promise<Paginated<PasajeroListado> & { totalMes?: { esperado: string; cobrado: string; pendiente: string } }> {
+    if (query.soloPendientes && !query.mesVencimiento) {
+      throw new BadRequestException('soloPendientes se usa junto con mesVencimiento');
+    }
+
     const filtros: FindOptionsWhere<PasajerosEntity> = {};
     if (!query.incluirBajas) filtros.estado = 'A';
     if (query.idInstitucion) filtros.idInstitucion = query.idInstitucion;
@@ -48,16 +88,93 @@ export class PasajerosService {
       }))
       : filtros;
 
-    const [items, total] = await this.pasajerosRepository.findAndCount({
-      select: LISTADO_SELECT,
-      relations: { institucion: true },
-      where,
-      order: { apellido: 'ASC', nombres: 'ASC' },
-      skip: (query.page - 1) * query.limit,
-      take: query.limit,
-    });
+    const fecha = hoy();
+    const mes = query.mesVencimiento;
+    let items: PasajerosEntity[];
+    let total: number;
+    let cuotas: CuotaAplicada[];
+    let idsFiltrados: number[] = [];
 
-    return { items, total, page: query.page, limit: query.limit };
+    if (!query.alertaMorosidad?.length && !mes) {
+      [items, total] = await this.pasajerosRepository.findAndCount({
+        select: LISTADO_SELECT,
+        relations: { institucion: true },
+        where,
+        order: { apellido: 'ASC', nombres: 'ASC' },
+        skip: (query.page - 1) * query.limit,
+        take: query.limit,
+      });
+      cuotas = await this.cuotasDe(items.map((pasajero) => pasajero.idPasajero));
+    } else {
+      // La morosidad y los vencimientos se calculan, así que estos filtros se aplican
+      // sobre todos los pasajeros que pasan los demás filtros y recién después se pagina:
+      // así `total` es correcto.
+      const candidatos = await this.pasajerosRepository.find({
+        select: { idPasajero: true, apellido: true, nombres: true },
+        where,
+        order: { apellido: 'ASC', nombres: 'ASC' },
+      });
+      cuotas = await this.cuotasDe(candidatos.map((pasajero) => pasajero.idPasajero));
+      const meses = morosidadPorPasajero(cuotas, fecha);
+
+      idsFiltrados = candidatos.map((pasajero) => pasajero.idPasajero);
+      if (query.alertaMorosidad?.length) {
+        const alertas = query.alertaMorosidad;
+        idsFiltrados = idsFiltrados.filter((id) => alertas.includes(alertaDe(meses.get(id) ?? 0)));
+      }
+      if (mes) {
+        const conCuotaEnElMes = new Set(
+          cuotas
+            .filter((cuota) => cuota.fechaVencimiento.startsWith(mes))
+            .filter((cuota) => !query.soloPendientes || estadoCuota(cuota, fecha) !== 'PAGADA')
+            .map((cuota) => cuota.idPasajero),
+        );
+        idsFiltrados = idsFiltrados.filter((id) => conCuotaEnElMes.has(id));
+      }
+
+      total = idsFiltrados.length;
+      const pagina = idsFiltrados.slice((query.page - 1) * query.limit, query.page * query.limit);
+      const encontrados = pagina.length
+        ? await this.pasajerosRepository.find({
+          select: LISTADO_SELECT,
+          relations: { institucion: true },
+          where: { idPasajero: In(pagina) },
+        })
+        : [];
+      const porId = new Map(encontrados.map((pasajero) => [pasajero.idPasajero, pasajero]));
+      items = pagina.map((id) => porId.get(id)).filter((pasajero) => pasajero !== undefined);
+    }
+
+    const meses = morosidadPorPasajero(cuotas, fecha);
+    const listado: PasajeroListado[] = items.map((pasajero) => ({
+      ...pasajero,
+      ...resumenMorosidad(meses.get(pasajero.idPasajero) ?? 0),
+      ...(mes
+        ? {
+          pagosDelMes: cuotas
+            .filter((cuota) => cuota.idPasajero === pasajero.idPasajero && cuota.fechaVencimiento.startsWith(mes))
+            .map((cuota) => cuotaDelMes(cuota, fecha)),
+        }
+        : {}),
+    }));
+
+    const respuesta = { items: listado, total, page: query.page, limit: query.limit };
+    if (!mes) return respuesta;
+
+    // Totales del mes de todos los pasajeros filtrados, no solo de la página
+    const incluidos = new Set(idsFiltrados);
+    const delMes = cuotas.filter((cuota) => incluidos.has(cuota.idPasajero) && cuota.fechaVencimiento.startsWith(mes));
+    const esperado = delMes.reduce((suma, cuota) => suma + aCentavos(cuota.monto), 0);
+    const cobrado = delMes.reduce((suma, cuota) => suma + aCentavos(cuota.aplicado), 0);
+
+    return {
+      ...respuesta,
+      totalMes: { esperado: deCentavos(esperado), cobrado: deCentavos(cobrado), pendiente: deCentavos(esperado - cobrado) },
+    };
+  }
+
+  private cuotasDe(idsPasajeros: number[]) {
+    return idsPasajeros.length ? this.morosidadService.cuotasAplicadas({ idsPasajeros }) : Promise.resolve([]);
   }
 
   // Pasajeros de una institucion, sin alergia ni dieta
@@ -89,7 +206,7 @@ export class PasajerosService {
         pagos: true,
         contactos: true,
       },
-      order: { pagos: { numeroCuota: 'ASC' }, contactos: { idContacto: 'ASC' } },
+      order: { pagos: { fechaPago: 'ASC' }, contactos: { idContacto: 'ASC' } },
     });
 
     if (!item) {
@@ -102,9 +219,16 @@ export class PasajerosService {
       .map((inscripcion) => inscripcion.viaje)
       .sort((a, b) => b.fechaSalida.localeCompare(a.fechaSalida));
 
+    const morosidad = (await this.morosidadService.porPasajero([id])).get(id) ?? resumenMorosidad();
+
     // Solo los contactos activos. Se filtra aca: un where sobre la relacion
     // dejaria afuera al pasajero que no tiene contactos.
-    return { ...pasajero, viajes, contactos: contactos.filter((contacto) => contacto.estado === 'A') };
+    return {
+      ...pasajero,
+      ...morosidad,
+      viajes,
+      contactos: contactos.filter((contacto) => contacto.estado === 'A'),
+    };
   }
 
   async create(dto: CreatePasajeroDto) {

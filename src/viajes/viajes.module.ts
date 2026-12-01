@@ -7,11 +7,13 @@ import { ViajesPasajerosModule } from '../viajes-pasajeros/viajes-pasajeros.modu
 import { PasajerosEntity } from '../pasajeros/pasajeros.entity';
 import { ProgramasEntity } from '../programas/programas.entity';
 import { VuelosEntity } from '../vuelos/vuelos.entity';
+import { CuotasViajeModule } from '../cuotas-viaje/cuotas-viaje.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([ViajesEntity, PasajerosEntity, ProgramasEntity, VuelosEntity]),
     ViajesPasajerosModule,
+    CuotasViajeModule,
   ],
   controllers: [ViajesController],
   providers: [ViajesService],

@@ -16,6 +16,11 @@ export class PagosEntity {
   @PrimaryColumn({ name: 'IdPasajero', type: 'int' })
   idPasajero: number;
 
+  // Con IdPasajero identifica la inscripción (FK compuesta a ViajesPasajeros).
+  // NULL en los pagos cargados antes del plan de cuotas.
+  @Column({ name: 'IdViaje', type: 'int', nullable: true })
+  idViaje: number | null;
+
   @Column({ name: 'IdMedioDePago', type: 'int' })
   idMedioDePago: number;
 
@@ -23,8 +28,9 @@ export class PagosEntity {
   // Campos
   // =========================
 
-  @Column('int', { name: 'NumeroCuota' })
-  numeroCuota: number;
+  // Solo en pagos viejos: los nuevos se aplican a las cuotas por orden de vencimiento
+  @Column('int', { name: 'NumeroCuota', nullable: true })
+  numeroCuota: number | null;
 
   // DECIMAL como string para no perder precision
   @Column('decimal', { name: 'MontoAbonado', precision: 15, scale: 2 })

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Between, DataSource, FindOptionsWhere, In, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ViajesEntity } from './viajes.entity';
@@ -11,7 +11,9 @@ import { UpdateViajeDto } from './dto/update-viaje.dto';
 import { ViajesQueryDto } from './dto/viajes-query.dto';
 import { PasajerosViajeDto } from './dto/pasajeros-viaje.dto';
 import { Paginated } from '../common/dto/pagination-query.dto';
-import { fechaDe } from '../common/validators/formats';
+import { fechaDe, hoy } from '../common/validators/formats';
+import { MorosidadService } from '../cuotas-viaje/morosidad.service';
+import { morosidadPorPasajero, resumenMorosidad } from '../cuotas-viaje/morosidad';
 
 // Tramos del viaje: cada campo solo admite vuelos de su tipo
 const TRAMOS = [
@@ -54,6 +56,7 @@ export class ViajesService {
     private readonly programasRepository: Repository<ProgramasEntity>,
     @InjectRepository(VuelosEntity)
     private readonly vuelosRepository: Repository<VuelosEntity>,
+    private readonly morosidadService: MorosidadService,
   ) { }
 
   async getAll(query: ViajesQueryDto) {
@@ -120,6 +123,9 @@ export class ViajesService {
       throw new NotFoundException(`Viaje con id ${id} no encontrado`);
     }
 
+    // Morosidad de cada pasajero en este viaje (no en sus otros viajes)
+    const meses = morosidadPorPasajero(await this.morosidadService.cuotasAplicadas({ idViaje: id }), hoy());
+
     const { inscripciones, ...resto } = viaje;
     const pasajeros = inscripciones
       .map(({ pasajero }) => ({
@@ -131,6 +137,7 @@ export class ViajesService {
         estado: pasajero.estado,
         institucion: { idInstitucion: pasajero.institucion.idInstitucion, institucion: pasajero.institucion.institucion },
         pasaporte: pasajero.pasaporte ?? null,
+        ...resumenMorosidad(meses.get(pasajero.idPasajero) ?? 0),
       }))
       .sort((a, b) => a.apellido.localeCompare(b.apellido, 'es') || a.nombres.localeCompare(b.nombres, 'es'));
 
@@ -199,6 +206,18 @@ export class ViajesService {
 
   async quitarPasajero(id: number, idPasajero: number) {
     await this.getViaje(id);
+
+    // Los pagos apuntan a la inscripción (FK compuesta): no se puede borrar si tiene pagos
+    const [{ tienePagos }] = await this.dataSource.query<{ tienePagos: boolean }[]>(
+      `SELECT EXISTS (SELECT 1 FROM "Pagos" WHERE "IdPasajero" = $1 AND "IdViaje" = $2) AS "tienePagos"`,
+      [idPasajero, id],
+    );
+    if (tienePagos) {
+      throw new ConflictException(
+        `No se puede quitar al pasajero con id ${idPasajero} del viaje ${id}: tiene pagos registrados en ese viaje`,
+      );
+    }
+
     await this.viajesPasajerosService.quitar(id, idPasajero);
 
     return this.getById(id);
