@@ -149,7 +149,7 @@ export class ViajesService {
     const vuelos = await this.validarVuelos(dto);
     const fechaSalida = this.definirFechaSalida(vuelos, dto.fechaSalida);
     const idsPasajeros = dto.idsPasajeros ?? [];
-    await this.getPasajeros(idsPasajeros);
+    await this.getPasajeros(idsPasajeros, true);
 
     // Viaje y pasajeros en una transaccion: no queda un viaje a medio cargar
     const idViaje = await this.dataSource.transaction(async (manager) => {
@@ -193,7 +193,7 @@ export class ViajesService {
 
   async agregarPasajeros(id: number, dto: PasajerosViajeDto) {
     await this.getViaje(id);
-    await this.getPasajeros(dto.idsPasajeros);
+    await this.getPasajeros(dto.idsPasajeros, true);
     await this.viajesPasajerosService.agregar(id, dto.idsPasajeros);
 
     const detalle = await this.getById(id);
@@ -339,8 +339,9 @@ export class ViajesService {
     return programa;
   }
 
-  // Todos tienen que existir y estar activos para sumarse a un viaje
-  private async getPasajeros(ids: number[]) {
+  // Todos tienen que existir. Para sumarse a un viaje además tienen que estar activos;
+  // para consultar sus viajes no (un pasajero dado de baja conserva su historial).
+  private async getPasajeros(ids: number[], exigirActivos = false) {
     if (!ids.length) return [];
 
     const pasajeros = await this.pasajerosRepository.findBy({ idPasajero: In(ids) });
@@ -348,6 +349,12 @@ export class ViajesService {
     const faltante = ids.find((id) => !encontrados.has(id));
     if (faltante !== undefined) {
       throw new NotFoundException(`Pasajero con id ${faltante} no encontrado`);
+    }
+
+    const deBaja = exigirActivos ? pasajeros.filter((pasajero) => pasajero.estado !== 'A') : [];
+    if (deBaja.length) {
+      const nombres = deBaja.map((pasajero) => `${pasajero.nombres} ${pasajero.apellido}`).join(', ');
+      throw new BadRequestException(`No se pueden sumar al viaje pasajeros dados de baja: ${nombres}`);
     }
 
     return pasajeros;

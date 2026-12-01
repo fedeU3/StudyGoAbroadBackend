@@ -2108,7 +2108,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ViajeConAdvertencias"
         "400":
-          description: Datos inválidos, vuelo de tipo incorrecto para el tramo, vuelta sin ida o anterior a la ida, o falta fechaSalida
+          description: Datos inválidos, vuelo de tipo incorrecto para el tramo, vuelta sin ida o anterior a la ida, falta fechaSalida o algún pasajero está dado de baja
           content:
             application/json:
               schema:
@@ -2178,7 +2178,7 @@ paths:
       tags:
         - Viajes
       summary: Agregar pasajeros al viaje
-      description: Viajan en los vuelos del grupo. Si alguno ya está en el viaje devuelve 409 y no se agrega ninguno.
+      description: Viajan en los vuelos del grupo. Si alguno ya está en el viaje devuelve 409, y si alguno está dado de baja devuelve 400; en los dos casos no se agrega ninguno.
       operationId: agregarPasajerosViaje
       requestBody:
         required: true
@@ -2194,7 +2194,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/ViajeConAdvertencias"
         "400":
-          $ref: "#/components/responses/BadRequest"
+          description: Datos inválidos o algún pasajero está dado de baja
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 400
+                message: "No se pueden sumar al viaje pasajeros dados de baja: Clara Scarso Lestard"
+                error: "Bad Request"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
