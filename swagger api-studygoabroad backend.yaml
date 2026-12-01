@@ -521,6 +521,16 @@ components:
               description: Padres o tutores activos, en orden de carga
               items:
                 $ref: "#/components/schemas/ContactoPasajero"
+            estadoCuenta:
+              type: object
+              description: Saldo de cada viaje con plan de cuotas, para la ficha del alumno
+              properties:
+                moneda:
+                  $ref: "#/components/schemas/Moneda"
+                inscripciones:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/SaldoInscripcion"
     PasajeroInput:
       type: object
       required:
@@ -1565,18 +1575,127 @@ components:
       enum: [GBP]
       example: "GBP"
     SaldoPendiente:
+      description: Saldo de una inscripción con el nombre del pasajero
+      allOf:
+        - $ref: "#/components/schemas/SaldoInscripcion"
+        - type: object
+          properties:
+            nombres:
+              type: string
+              example: "Clara"
+            apellido:
+              type: string
+              example: "Scarso Lestard"
+    Recibo:
+      type: object
+      description: Todo lo que va en el recibo impreso de un pago
+      properties:
+        numeroRecibo:
+          type: integer
+          description: Es el IdPago
+          example: 80
+        fechaPago:
+          type: string
+          format: date-time
+          example: "2026-11-05T10:00:00"
+        montoAbonado:
+          $ref: "#/components/schemas/Monto"
+        moneda:
+          $ref: "#/components/schemas/Moneda"
+        medioDePago:
+          type: object
+          properties:
+            idMedioDePago:
+              type: integer
+              example: 2
+            medioDePago:
+              type: string
+              example: "Transferencia"
+        pasajero:
+          type: object
+          properties:
+            idPasajero:
+              type: integer
+              example: 146
+            nombres:
+              type: string
+              example: "Clara"
+            apellido:
+              type: string
+              example: "Scarso Lestard"
+            dni:
+              type: string
+              example: "52880020"
+            institucion:
+              type: object
+              properties:
+                idInstitucion:
+                  type: integer
+                  example: 3
+                institucion:
+                  type: string
+                  example: "Colegio Nacional"
+        viaje:
+          type: object
+          nullable: true
+          description: null en los pagos cargados antes del plan de cuotas (sin viaje)
+          properties:
+            idViaje:
+              type: integer
+              example: 1
+            fechaSalida:
+              $ref: "#/components/schemas/Fecha"
+            programa:
+              type: object
+              properties:
+                idPrograma:
+                  type: integer
+                  example: 4
+                nombrePrograma:
+                  type: string
+                  example: "Study and Travel Miami"
+        cuotasCubiertas:
+          type: array
+          description: Cuotas a las que se aplicó este pago (en cascada, por orden de vencimiento, después de los pagos anteriores)
+          items:
+            type: object
+            properties:
+              idCuota:
+                type: integer
+                example: 2
+              numeroCuota:
+                type: integer
+                example: 2
+              monto:
+                $ref: "#/components/schemas/Monto"
+              fechaVencimiento:
+                $ref: "#/components/schemas/Fecha"
+              aplicado:
+                description: Parte de la cuota que cubre este pago
+                allOf:
+                  - $ref: "#/components/schemas/Monto"
+              saldoCuota:
+                description: Lo que le falta a la cuota después de este pago
+                allOf:
+                  - $ref: "#/components/schemas/Monto"
+        estadoCuenta:
+          type: object
+          nullable: true
+          description: Estado del viaje después de este pago (cuentan los pagos anteriores y este, no los posteriores). null si el pago no tiene viaje.
+          properties:
+            totalPlan:
+              $ref: "#/components/schemas/Monto"
+            totalAbonado:
+              $ref: "#/components/schemas/Monto"
+            saldo:
+              $ref: "#/components/schemas/Monto"
+    SaldoInscripcion:
       type: object
       description: Saldo de una inscripción (pasajero + viaje). `totalAbonado` son los pagos registrados aplicados al plan; `saldo` y `saldoVencido` son calculados.
       properties:
         idPasajero:
           type: integer
           example: 146
-        nombres:
-          type: string
-          example: "Clara"
-        apellido:
-          type: string
-          example: "Scarso Lestard"
         idViaje:
           type: integer
           example: 1
@@ -1940,6 +2059,14 @@ paths:
           name: soloIncompletos
           required: false
           description: Atajo de `estadoInfo=BASICA,INCOMPLETA`. Combinado con `estadoInfo`, saca COMPLETA de lo pedido.
+          schema:
+            type: boolean
+        - in: query
+          name: todos
+          required: false
+          description: >-
+            Para imprimir. Devuelve todos los pasajeros que pasan los filtros en una sola página (ignora `page` y `limit`).
+            Tope de 1000: si hay más devuelve 400 y hay que agregar filtros.
           schema:
             type: boolean
         - $ref: "#/components/parameters/IncluirBajas"
@@ -2708,6 +2835,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /pagos/{id}/recibo:
+    get:
+      tags:
+        - Pagos
+      summary: Datos del recibo de un pago
+      description: >-
+        Todo lo que va en el recibo impreso en una sola respuesta: pago, medio de pago, pasajero e institución,
+        viaje y programa, cuotas que cubre y saldo del viaje después de este pago. La impresión se hace en el front.
+      operationId: getRecibo
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Recibo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recibo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /pagos/{id}:
     patch:
       tags:

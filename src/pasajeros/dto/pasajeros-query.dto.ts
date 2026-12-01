@@ -62,4 +62,10 @@ export class PasajerosQueryDto extends IntersectionType(PaginationQueryDto, Esta
   @Transform(aBooleano('soloIncompletos'))
   @IsBoolean()
   soloIncompletos?: boolean;
+
+  // Para imprimir: todos los que pasan los filtros, sin paginar (ignora page y limit)
+  @IsOptional()
+  @Transform(aBooleano('todos'))
+  @IsBoolean()
+  todos?: boolean;
 }

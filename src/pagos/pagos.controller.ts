@@ -19,6 +19,11 @@ export class PagosController {
     return this.pagosService.create(id, dto);
   }
 
+  @Get('pagos/:id/recibo')
+  getRecibo(@Param('id', ParseIntPipe) id: number) {
+    return this.pagosService.getRecibo(id);
+  }
+
   @Patch('pagos/:id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePagoDto) {
     return this.pagosService.update(id, dto);

@@ -11,6 +11,7 @@ import { MorosidadService } from '../cuotas-viaje/morosidad.service';
 import {
   AlertaMorosidad,
   CuotaAplicada,
+  MONEDA,
   aCentavos,
   alertaDe,
   deCentavos,
@@ -18,8 +19,12 @@ import {
   morosidadPorPasajero,
   resumenMorosidad,
   saldoCuota,
+  saldosPorInscripcion,
 } from '../cuotas-viaje/morosidad';
 import { CAMPOS_CONTACTO, CAMPOS_PASAJERO, ESTADOS_INFO, EstadoInfo, completitud } from './completitud';
+
+// Máximo de pasajeros para el listado de impresión (?todos=true)
+export const TOPE_IMPRESION = 1000;
 
 // Campos del listado: alergia y dieta solo se muestran en el detalle
 const LISTADO_SELECT = {
@@ -110,6 +115,9 @@ export class PasajerosService {
       }))
       : filtros;
 
+    // Para imprimir se traen todos de una vez, hasta un tope
+    const { page, limit } = query.todos ? { page: 1, limit: TOPE_IMPRESION } : query;
+
     const fecha = hoy();
     const mes = query.mesVencimiento;
     const estadosInfo = this.estadosInfoPedidos(query);
@@ -125,9 +133,10 @@ export class PasajerosService {
         relations: { institucion: true },
         where,
         order: { apellido: 'ASC', nombres: 'ASC' },
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
+        skip: (page - 1) * limit,
+        take: limit,
       });
+      this.validarTopeImpresion(query, total);
       cuotas = await this.cuotasDe(items.map((pasajero) => pasajero.idPasajero));
     } else {
       // La morosidad, los vencimientos y la completitud se calculan, así que estos filtros se aplican
@@ -165,7 +174,8 @@ export class PasajerosService {
       }
 
       total = idsFiltrados.length;
-      const pagina = idsFiltrados.slice((query.page - 1) * query.limit, query.page * query.limit);
+      this.validarTopeImpresion(query, total);
+      const pagina = idsFiltrados.slice((page - 1) * limit, page * limit);
       const encontrados = pagina.length
         ? await this.pasajerosRepository.find({
           select: LISTADO_SELECT,
@@ -192,7 +202,7 @@ export class PasajerosService {
         : {}),
     }));
 
-    const respuesta = { items: listado, total, page: query.page, limit: query.limit };
+    const respuesta = { items: listado, total, page: page, limit: limit };
     if (!mes) return respuesta;
 
     // Totales del mes de todos los pasajeros filtrados, no solo de la página
@@ -209,6 +219,15 @@ export class PasajerosService {
 
   private cuotasDe(idsPasajeros: number[]) {
     return idsPasajeros.length ? this.morosidadService.cuotasAplicadas({ idsPasajeros }) : Promise.resolve([]);
+  }
+
+  // Mejor un error claro que un listado impreso cortado sin aviso
+  private validarTopeImpresion(query: PasajerosQueryDto, total: number) {
+    if (query.todos && total > TOPE_IMPRESION) {
+      throw new BadRequestException(
+        `Hay ${total} pasajeros con esos filtros y se pueden imprimir hasta ${TOPE_IMPRESION}: agregá filtros`,
+      );
+    }
   }
 
   // estadoInfo pedido en la query, con soloIncompletos aplicado. undefined = sin filtro.
@@ -276,7 +295,14 @@ export class PasajerosService {
       .map((inscripcion) => inscripcion.viaje)
       .sort((a, b) => b.fechaSalida.localeCompare(a.fechaSalida));
 
-    const morosidad = (await this.morosidadService.porPasajero([id])).get(id) ?? resumenMorosidad();
+    // Estado de cuenta de cada viaje y morosidad (la peor), con una sola consulta
+    const fecha = hoy();
+    const cuotas = await this.morosidadService.cuotasAplicadas({ idsPasajeros: [id] });
+    const morosidad = resumenMorosidad(morosidadPorPasajero(cuotas, fecha).get(id) ?? 0);
+    const estadoCuenta = {
+      moneda: MONEDA,
+      inscripciones: saldosPorInscripcion(cuotas, fecha),
+    };
 
     // Solo los contactos activos. Se filtra aca: un where sobre la relacion
     // dejaria afuera al pasajero que no tiene contactos.
@@ -284,6 +310,7 @@ export class PasajerosService {
       ...pasajero,
       ...completitud(item),
       ...morosidad,
+      estadoCuenta,
       viajes,
       contactos: contactos.filter((contacto) => contacto.estado === 'A'),
     };
