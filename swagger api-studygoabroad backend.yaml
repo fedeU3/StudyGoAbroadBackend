@@ -31,6 +31,7 @@ tags:
   - name: Pasaportes
   - name: Viajes
   - name: Pagos
+  - name: Cuotas
   - name: Programas
   - name: Tipos de programas
   - name: Instituciones
@@ -398,6 +399,17 @@ components:
             institucion:
               type: string
               example: "Colegio Nacional"
+        mesesAdeudados:
+          type: integer
+          description: Cuotas vencidas sin cubrir, en la peor de sus inscripciones. 0 si no tiene plan de cuotas.
+          example: 2
+        alertaMorosidad:
+          $ref: "#/components/schemas/AlertaMorosidad"
+        pagosDelMes:
+          type: array
+          description: Solo con `?mesVencimiento=`. Cuotas de cualquiera de sus viajes que vencen en ese mes.
+          items:
+            $ref: "#/components/schemas/CuotaDelMes"
     PasajerosPaginados:
       type: object
       properties:
@@ -414,6 +426,16 @@ components:
         limit:
           type: integer
           example: 20
+        totalMes:
+          type: object
+          description: Solo con `?mesVencimiento=`. Suma de las cuotas del mes de todos los pasajeros filtrados (no solo de la página).
+          properties:
+            esperado:
+              $ref: "#/components/schemas/Monto"
+            cobrado:
+              $ref: "#/components/schemas/Monto"
+            pendiente:
+              $ref: "#/components/schemas/Monto"
     PasajeroDetalle:
       allOf:
         - $ref: "#/components/schemas/Pasajero"
@@ -1068,6 +1090,12 @@ components:
           allOf:
             - $ref: "#/components/schemas/Pasaporte"
           nullable: true
+        mesesAdeudados:
+          type: integer
+          description: Cuotas vencidas sin cubrir en este viaje
+          example: 0
+        alertaMorosidad:
+          $ref: "#/components/schemas/AlertaMorosidad"
     ViajeDetalle:
       allOf:
         - $ref: "#/components/schemas/Viaje"
@@ -1186,41 +1214,63 @@ components:
         idPasajero:
           type: integer
           example: 1
+        idViaje:
+          type: integer
+          nullable: true
+          description: Viaje de la inscripción. NULL en pagos cargados antes del plan de cuotas.
+          example: 1
+        idMedioDePago:
+          type: integer
+          example: 2
         numeroCuota:
           type: integer
-          example: 1
+          nullable: true
+          description: Solo en pagos viejos. Los nuevos se aplican a las cuotas por orden de vencimiento.
+          example: null
         montoAbonado:
           $ref: "#/components/schemas/Monto"
         fechaPago:
           type: string
           format: date-time
           example: "2026-10-01T10:00:00.000Z"
+        medioDePago:
+          type: object
+          description: Solo en el historial del pasajero
+          properties:
+            idMedioDePago:
+              type: integer
+              example: 2
+            medioDePago:
+              type: string
+              example: "Transferencia"
+            estado:
+              $ref: "#/components/schemas/Estado"
     PagosPasajero:
       type: object
       properties:
         items:
           type: array
-          description: Ordenados por número de cuota
+          description: Pagos de todos los viajes del pasajero, por fecha de pago
           items:
             $ref: "#/components/schemas/Pago"
         totalAbonado:
           $ref: "#/components/schemas/Monto"
-        siguienteCuota:
-          type: integer
-          description: Número de cuota sugerido para el próximo pago
-          example: 4
     PagoInput:
       type: object
+      description: El pago no indica cuota. Se aplica a las cuotas del viaje por orden de vencimiento, así que puede cubrir varias cuotas o dejar una parcial.
       required:
-        - numeroCuota
+        - idViaje
+        - idMedioDePago
         - montoAbonado
         - fechaPago
       properties:
-        numeroCuota:
+        idViaje:
           type: integer
-          minimum: 1
-          description: No puede repetirse para el mismo pasajero
+          description: Viaje en el que está inscripto el pasajero
           example: 1
+        idMedioDePago:
+          type: integer
+          example: 2
         montoAbonado:
           $ref: "#/components/schemas/Monto"
         fechaPago:
@@ -1230,16 +1280,171 @@ components:
           example: "2026-10-01T10:00:00"
     PagoUpdate:
       type: object
-      description: Todos los campos son opcionales
+      description: Todos los campos son opcionales. `idViaje` sirve también para asignarle el viaje a un pago viejo.
       properties:
-        numeroCuota:
+        idViaje:
           type: integer
-          minimum: 1
+        idMedioDePago:
+          type: integer
         montoAbonado:
           $ref: "#/components/schemas/Monto"
         fechaPago:
           type: string
           format: date-time
+
+    # =========================
+    # Cuotas y morosidad
+    # =========================
+    AlertaMorosidad:
+      type: string
+      description: "AL_DIA: 0 cuotas vencidas sin cubrir. AMARILLO: 1 a 3. ROJO: más de 3."
+      enum: [AL_DIA, AMARILLO, ROJO]
+      example: "AMARILLO"
+    EstadoCuota:
+      type: string
+      description: "PAGADA: cubierta. VENCIDA: venció (el día del vencimiento todavía no) y no está cubierta. PARCIAL: no venció y tiene algo aplicado. PENDIENTE: no venció y no tiene nada aplicado."
+      enum: [PAGADA, PARCIAL, PENDIENTE, VENCIDA]
+      example: "VENCIDA"
+    CuotaViaje:
+      type: object
+      properties:
+        idCuota:
+          type: integer
+          example: 1
+        idViaje:
+          type: integer
+          example: 1
+        numeroCuota:
+          type: integer
+          example: 1
+        monto:
+          $ref: "#/components/schemas/Monto"
+        fechaVencimiento:
+          $ref: "#/components/schemas/Fecha"
+        estado:
+          $ref: "#/components/schemas/Estado"
+    CuotaViajeInput:
+      type: object
+      required:
+        - numeroCuota
+        - monto
+        - fechaVencimiento
+      properties:
+        numeroCuota:
+          type: integer
+          minimum: 1
+          description: Único por viaje, también entre las cuotas dadas de baja
+          example: 1
+        monto:
+          $ref: "#/components/schemas/Monto"
+        fechaVencimiento:
+          $ref: "#/components/schemas/Fecha"
+    CuotaViajeUpdate:
+      type: object
+      description: 'Todos los campos son opcionales. Para dar de baja enviar `{ "estado": "B" }`; para reactivar, `{ "estado": "A" }`.'
+      properties:
+        numeroCuota:
+          type: integer
+          minimum: 1
+        monto:
+          $ref: "#/components/schemas/Monto"
+        fechaVencimiento:
+          $ref: "#/components/schemas/Fecha"
+        estado:
+          $ref: "#/components/schemas/Estado"
+    PlanCuotas:
+      type: object
+      properties:
+        idViaje:
+          type: integer
+          example: 1
+        items:
+          type: array
+          description: Ordenadas por número de cuota
+          items:
+            $ref: "#/components/schemas/CuotaViaje"
+        totalPlan:
+          $ref: "#/components/schemas/Monto"
+        montoTotalViaje:
+          $ref: "#/components/schemas/Monto"
+        advertencias:
+          type: array
+          description: No bloquean. Avisa si las cuotas activas no suman el monto total del programa.
+          items:
+            type: string
+          example: ["Las cuotas suman 6500.00 y el monto total del programa es 7000.00"]
+    GenerarPlanInput:
+      type: object
+      description: La cuota 1 lleva `montoPrimeraCuota`; el resto del monto total del programa se reparte en partes iguales (los centavos que sobran van a la última). Vencen el mismo día de cada mes (si el mes no tiene ese día, el último del mes).
+      required:
+        - cantidadCuotas
+        - montoPrimeraCuota
+        - fechaPrimerVencimiento
+      properties:
+        cantidadCuotas:
+          type: integer
+          minimum: 1
+          maximum: 60
+          example: 12
+        montoPrimeraCuota:
+          $ref: "#/components/schemas/Monto"
+        fechaPrimerVencimiento:
+          $ref: "#/components/schemas/Fecha"
+    CuotaEstadoCuenta:
+      type: object
+      properties:
+        idCuota:
+          type: integer
+          example: 7
+        numeroCuota:
+          type: integer
+          example: 7
+        monto:
+          $ref: "#/components/schemas/Monto"
+        fechaVencimiento:
+          $ref: "#/components/schemas/Fecha"
+        aplicado:
+          $ref: "#/components/schemas/Monto"
+        saldo:
+          $ref: "#/components/schemas/Monto"
+        estado:
+          $ref: "#/components/schemas/EstadoCuota"
+    EstadoCuenta:
+      type: object
+      properties:
+        idViaje:
+          type: integer
+          example: 1
+        idPasajero:
+          type: integer
+          example: 146
+        cuotas:
+          type: array
+          description: Cuotas activas del viaje por orden de vencimiento
+          items:
+            $ref: "#/components/schemas/CuotaEstadoCuenta"
+        totalPlan:
+          $ref: "#/components/schemas/Monto"
+        totalAbonado:
+          $ref: "#/components/schemas/Monto"
+        saldo:
+          $ref: "#/components/schemas/Monto"
+        mesesAdeudados:
+          type: integer
+          example: 2
+        alertaMorosidad:
+          $ref: "#/components/schemas/AlertaMorosidad"
+    CuotaDelMes:
+      allOf:
+        - $ref: "#/components/schemas/CuotaEstadoCuenta"
+        - type: object
+          properties:
+            idViaje:
+              type: integer
+              example: 1
+            nombrePrograma:
+              type: string
+              example: "Study and Travel Miami"
 
     # =========================
     # Dashboard
@@ -1283,6 +1488,18 @@ components:
           type: integer
           description: Pasaportes activos que vencen en los próximos 180 días
           example: 3
+        morosidad:
+          type: object
+          description: Pasajeros activos según su alerta de morosidad
+          properties:
+            amarillo:
+              type: integer
+              description: 1 a 3 cuotas vencidas sin cubrir
+              example: 2
+            rojo:
+              type: integer
+              description: Más de 3 cuotas vencidas sin cubrir
+              example: 2
 
 paths:
   # =========================
@@ -1488,12 +1705,32 @@ paths:
           required: false
           schema:
             type: integer
+        - in: query
+          name: alertaMorosidad
+          required: false
+          description: Uno o varios valores separados por coma
+          schema:
+            type: string
+          example: "AMARILLO,ROJO"
+        - in: query
+          name: mesVencimiento
+          required: false
+          description: "YYYY-MM. Pasajeros con al menos una cuota (de cualquiera de sus viajes) que vence en ese mes. Agrega `pagosDelMes` a cada pasajero y `totalMes` a la respuesta."
+          schema:
+            type: string
+          example: "2026-12"
+        - in: query
+          name: soloPendientes
+          required: false
+          description: Solo con `mesVencimiento`. Deja afuera a los que ya tienen pagas todas las cuotas de ese mes.
+          schema:
+            type: boolean
         - $ref: "#/components/parameters/IncluirBajas"
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:
         "200":
-          description: Página de pasajeros
+          description: Página de pasajeros. Todos los filtros se aplican antes de paginar.
           content:
             application/json:
               schema:
@@ -1958,7 +2195,7 @@ paths:
       tags:
         - Viajes
       summary: Quitar un pasajero del viaje
-      description: Borra la fila de ViajesPasajeros (excepción a la baja lógica). Los datos y pagos del pasajero se conservan.
+      description: Borra la fila de ViajesPasajeros (excepción a la baja lógica). No se puede si el pasajero tiene pagos en ese viaje.
       operationId: quitarPasajeroViaje
       responses:
         "200":
@@ -1977,6 +2214,179 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: El pasajero tiene pagos registrados en ese viaje
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 409
+                message: "No se puede quitar al pasajero con id 144 del viaje 1: tiene pagos registrados en ese viaje"
+                error: "Conflict"
+  /viajes/{id}/pasajeros/{idPasajero}/estado-cuenta:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - in: path
+        name: idPasajero
+        required: true
+        schema:
+          type: integer
+        example: 146
+    get:
+      tags:
+        - Cuotas
+      summary: Estado de cuenta del pasajero en el viaje
+      description: Cada cuota activa del viaje con lo que se le aplicó de los pagos (por orden de vencimiento), saldo y alerta de morosidad.
+      operationId: getEstadoCuenta
+      responses:
+        "200":
+          description: Estado de cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoCuenta"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: El pasajero no está en el viaje
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /viajes/{id}/cuotas:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags:
+        - Cuotas
+      summary: Plan de cuotas del viaje
+      description: Lo comparten todos los pasajeros del viaje. Por defecto solo las cuotas activas.
+      operationId: getCuotasViaje
+      parameters:
+        - $ref: "#/components/parameters/IncluirBajas"
+      responses:
+        "200":
+          description: Plan de cuotas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanCuotas"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags:
+        - Cuotas
+      summary: Agregar una cuota al plan
+      description: Se crea activa. Devuelve el plan completo.
+      operationId: createCuotaViaje
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CuotaViajeInput"
+      responses:
+        "201":
+          description: Plan actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanCuotas"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: El viaje ya tiene una cuota con ese número (aunque esté dada de baja)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /viajes/{id}/cuotas/generar:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags:
+        - Cuotas
+      summary: Generar el plan de cuotas automáticamente
+      description: Solo para un viaje sin cuotas. Después se pueden editar una por una.
+      operationId: generarPlanCuotas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerarPlanInput"
+      responses:
+        "201":
+          description: Plan generado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanCuotas"
+        "400":
+          description: Datos inválidos o la primera cuota no deja saldo para las demás
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: El viaje ya tiene cuotas cargadas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /viajes/{id}/cuotas/{idCuota}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - in: path
+        name: idCuota
+        required: true
+        schema:
+          type: integer
+        example: 1
+    patch:
+      tags:
+        - Cuotas
+      summary: Editar o dar de baja una cuota
+      description: 'Para dar de baja enviar `{ "estado": "B" }`. Devuelve 404 si la cuota no es de ese viaje.'
+      operationId: updateCuotaViaje
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CuotaViajeUpdate"
+      responses:
+        "200":
+          description: Plan actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanCuotas"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /pasajeros/{id}/viajes:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -2030,7 +2440,7 @@ paths:
       tags:
         - Pagos
       summary: Historial de pagos del pasajero
-      description: Incluye el total abonado y la siguiente cuota sugerida.
+      description: Pagos de todos los viajes del pasajero con el total abonado. El estado de cada cuota está en `/viajes/{id}/pasajeros/{idPasajero}/estado-cuenta`. Si `idViaje` no es un viaje del pasajero, devuelve 400.
       operationId: getPagosPasajero
       responses:
         "200":
@@ -2068,17 +2478,11 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: El pasajero ya tiene registrada esa cuota
+          description: El pasajero o el medio de pago no existen
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-              example:
-                statusCode: 409
-                message: "El pasajero ya tiene registrada la cuota 3"
-                error: "Conflict"
   /pagos/{id}:
     patch:
       tags:

@@ -14,6 +14,7 @@ const UNIQUE_MESSAGES: Record<string, string> = {
   UI_Usuario: 'Ya existe un usuario con ese nombre',
   UI_FechaSalidaPrograma: 'Ya existe un viaje de ese programa con esa fecha de salida',
   ViajesPasajeros_pkey: 'El pasajero ya está en ese viaje',
+  UI_NumeroCuotaViaje: 'El viaje ya tiene una cuota con ese número',
 };
 
 @Catch(QueryFailedError)
