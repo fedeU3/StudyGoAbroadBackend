@@ -4,13 +4,21 @@ import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches } from 'class-val
 import { EstadoQueryDto } from '../../common/dto/estado-query.dto';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { ALERTAS_MOROSIDAD } from '../../cuotas-viaje/morosidad';
+import { ESTADOS_INFO } from '../completitud';
 
 // Acepta "AMARILLO,ROJO" y también el parámetro repetido (?alertaMorosidad=AMARILLO&alertaMorosidad=ROJO)
-const separarPorComas = ({ obj }: { obj: Record<string, unknown> }) => {
-  const valor = obj.alertaMorosidad;
-  const partes = (Array.isArray(valor) ? valor : [valor]).flatMap((parte) => String(parte).split(','));
-  return partes.map((parte) => parte.trim()).filter(Boolean);
-};
+const separarPorComas =
+  (campo: string) =>
+  ({ obj }: { obj: Record<string, unknown> }) => {
+    const valor = obj[campo];
+    const partes = (Array.isArray(valor) ? valor : [valor]).flatMap((parte) => String(parte).split(','));
+    return partes.map((parte) => parte.trim()).filter(Boolean);
+  };
+
+const aBooleano =
+  (campo: string) =>
+  ({ obj }: { obj: Record<string, unknown> }) =>
+    obj[campo] === 'true' || obj[campo] === true;
 
 export class PasajerosQueryDto extends IntersectionType(PaginationQueryDto, EstadoQueryDto) {
   // Busca en apellido, nombres, DNI y email
@@ -28,7 +36,7 @@ export class PasajerosQueryDto extends IntersectionType(PaginationQueryDto, Esta
 
   // Uno o varios de AL_DIA, AMARILLO, ROJO
   @IsOptional()
-  @Transform(separarPorComas)
+  @Transform(separarPorComas('alertaMorosidad'))
   @IsIn(ALERTAS_MOROSIDAD, { each: true, message: `alertaMorosidad acepta: ${ALERTAS_MOROSIDAD.join(', ')}` })
   alertaMorosidad?: string[];
 
@@ -39,7 +47,19 @@ export class PasajerosQueryDto extends IntersectionType(PaginationQueryDto, Esta
 
   // Con mesVencimiento: deja afuera a los que ya pagaron todas las cuotas de ese mes
   @IsOptional()
-  @Transform(({ obj }: { obj: Record<string, unknown> }) => obj.soloPendientes === 'true' || obj.soloPendientes === true)
+  @Transform(aBooleano('soloPendientes'))
   @IsBoolean()
   soloPendientes?: boolean;
+
+  // Uno o varios de COMPLETA, BASICA, INCOMPLETA
+  @IsOptional()
+  @Transform(separarPorComas('estadoInfo'))
+  @IsIn(ESTADOS_INFO, { each: true, message: `estadoInfo acepta: ${ESTADOS_INFO.join(', ')}` })
+  estadoInfo?: string[];
+
+  // Atajo de estadoInfo=BASICA,INCOMPLETA
+  @IsOptional()
+  @Transform(aBooleano('soloIncompletos'))
+  @IsBoolean()
+  soloIncompletos?: boolean;
 }

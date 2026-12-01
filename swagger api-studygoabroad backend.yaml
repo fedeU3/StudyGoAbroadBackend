@@ -388,6 +388,31 @@ components:
         email:
           type: string
           example: "juan.perez@mail.com"
+        linkETA:
+          type: string
+          nullable: true
+          example: "https://example.com/eta/1.pdf"
+        etaHecha:
+          type: boolean
+          example: true
+        linkAutorizacion:
+          type: string
+          nullable: true
+          example: "https://example.com/autorizacion/1.pdf"
+        tipoAutorizacion:
+          allOf:
+            - $ref: "#/components/schemas/TipoAutorizacion"
+          nullable: true
+        autorizacionHecha:
+          type: boolean
+          example: true
+        asistenciaViajero:
+          type: string
+          nullable: true
+          example: "Assist Card"
+        asistenciaHecha:
+          type: boolean
+          example: false
         estado:
           $ref: "#/components/schemas/Estado"
         institucion:
@@ -399,6 +424,16 @@ components:
             institucion:
               type: string
               example: "Colegio Nacional"
+        estadoInfo:
+          $ref: "#/components/schemas/EstadoInfo"
+        camposFaltantes:
+          type: array
+          description: >-
+            Campos sin cargar, con los nombres de la API. Los trámites en false cuentan como faltantes.
+            Los de un contacto activo van como `contactos.<idContacto>.<campo>`; `contactos` indica que tiene menos de 2 contactos activos.
+          items:
+            type: string
+          example: ["dieta", "asistenciaHecha", "contactos.6.email"]
         mesesAdeudados:
           type: integer
           description: Cuotas vencidas sin cubrir, en la peor de sus inscripciones. 0 si no tiene plan de cuotas.
@@ -410,6 +445,20 @@ components:
           description: Solo con `?mesVencimiento=`. Cuotas de cualquiera de sus viajes que vencen en ese mes.
           items:
             $ref: "#/components/schemas/CuotaDelMes"
+    EstadoInfo:
+      type: string
+      description: >-
+        Completitud de los datos del pasajero.
+        COMPLETA (verde): todos los campos del pasajero y de sus contactos activos cargados.
+        BASICA (amarillo): tiene pasaporte, ETA, autorización y asistencia hechas y al menos 2 contactos activos, pero le falta algún otro campo.
+        INCOMPLETA (rojo): le falta algo de lo básico.
+      enum: [COMPLETA, BASICA, INCOMPLETA]
+      example: "BASICA"
+    TipoAutorizacion:
+      type: string
+      description: Autorización de viaje de Migraciones o de escribanía
+      enum: [MIGRACIONES, ESCRIBANIA]
+      example: "MIGRACIONES"
     PasajerosPaginados:
       type: object
       properties:
@@ -539,8 +588,35 @@ components:
           type: string
           maxLength: 120
           example: "Vegetariana"
+        linkETA:
+          type: string
+          format: uri
+          maxLength: 500
+          example: "https://example.com/eta/1.pdf"
+        etaHecha:
+          type: boolean
+          default: false
+        linkAutorizacion:
+          type: string
+          format: uri
+          maxLength: 500
+          example: "https://example.com/autorizacion/1.pdf"
+        tipoAutorizacion:
+          $ref: "#/components/schemas/TipoAutorizacion"
+        autorizacionHecha:
+          type: boolean
+          default: false
+        asistenciaViajero:
+          type: string
+          maxLength: 60
+          example: "Assist Card"
+        asistenciaHecha:
+          type: boolean
+          default: false
     PasajeroUpdate:
-      description: Mismos campos que PasajeroInput, todos opcionales, más `estado` para dar de baja
+      description: >-
+        Mismos campos que PasajeroInput, todos opcionales, más `estado` para dar de baja.
+        `null` solo se acepta en los campos opcionales (alergia, dieta, links, tipoAutorizacion, asistenciaViajero) para borrarlos.
       allOf:
         - $ref: "#/components/schemas/PasajeroInputOpcional"
         - type: object
@@ -583,10 +659,36 @@ components:
           type: integer
         alergia:
           type: string
+          nullable: true
           maxLength: 120
         dieta:
           type: string
+          nullable: true
           maxLength: 120
+        linkETA:
+          type: string
+          nullable: true
+          format: uri
+          maxLength: 500
+        etaHecha:
+          type: boolean
+        linkAutorizacion:
+          type: string
+          nullable: true
+          format: uri
+          maxLength: 500
+        tipoAutorizacion:
+          allOf:
+            - $ref: "#/components/schemas/TipoAutorizacion"
+          nullable: true
+        autorizacionHecha:
+          type: boolean
+        asistenciaViajero:
+          type: string
+          nullable: true
+          maxLength: 60
+        asistenciaHecha:
+          type: boolean
 
     # =========================
     # Contactos de pasajeros
@@ -1825,6 +1927,19 @@ paths:
           name: soloPendientes
           required: false
           description: Solo con `mesVencimiento`. Deja afuera a los que ya tienen pagas todas las cuotas de ese mes.
+          schema:
+            type: boolean
+        - in: query
+          name: estadoInfo
+          required: false
+          description: "Uno o varios de COMPLETA, BASICA, INCOMPLETA, separados por coma"
+          schema:
+            type: string
+          example: "BASICA,INCOMPLETA"
+        - in: query
+          name: soloIncompletos
+          required: false
+          description: Atajo de `estadoInfo=BASICA,INCOMPLETA`. Combinado con `estadoInfo`, saca COMPLETA de lo pedido.
           schema:
             type: boolean
         - $ref: "#/components/parameters/IncluirBajas"

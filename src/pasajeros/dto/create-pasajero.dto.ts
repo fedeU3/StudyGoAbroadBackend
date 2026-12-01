@@ -1,5 +1,19 @@
-import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { FECHA_REGEX } from '../../common/validators/formats';
+
+export const TIPOS_AUTORIZACION = ['MIGRACIONES', 'ESCRIBANIA'];
 
 export class CreatePasajeroDto {
   @IsString()
@@ -56,4 +70,36 @@ export class CreatePasajeroDto {
   @IsString()
   @MaxLength(120)
   dieta?: string;
+
+  // Los links y textos aceptan null para borrarlos. Los "hecha" no: la columna es NOT NULL.
+  @IsOptional()
+  @IsUrl({ require_protocol: true }, { message: 'linkETA debe ser una URL con http:// o https://' })
+  @MaxLength(500)
+  linkETA?: string | null;
+
+  @ValidateIf((_, valor) => valor !== undefined)
+  @IsBoolean()
+  etaHecha?: boolean;
+
+  @IsOptional()
+  @IsUrl({ require_protocol: true }, { message: 'linkAutorizacion debe ser una URL con http:// o https://' })
+  @MaxLength(500)
+  linkAutorizacion?: string | null;
+
+  @IsOptional()
+  @IsIn(TIPOS_AUTORIZACION, { message: `tipoAutorizacion acepta: ${TIPOS_AUTORIZACION.join(', ')}` })
+  tipoAutorizacion?: string | null;
+
+  @ValidateIf((_, valor) => valor !== undefined)
+  @IsBoolean()
+  autorizacionHecha?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  asistenciaViajero?: string | null;
+
+  @ValidateIf((_, valor) => valor !== undefined)
+  @IsBoolean()
+  asistenciaHecha?: boolean;
 }
