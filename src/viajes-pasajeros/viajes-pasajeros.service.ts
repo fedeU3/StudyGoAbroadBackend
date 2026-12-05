@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { EntityManager, FindOptionsRelations, In, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ViajesPasajerosEntity } from './viajes-pasajeros.entity';
@@ -11,10 +15,13 @@ export class ViajesPasajerosService {
   constructor(
     @InjectRepository(ViajesPasajerosEntity)
     private readonly viajesPasajerosRepository: Repository<ViajesPasajerosEntity>,
-  ) { }
+  ) {}
 
   // Viajes de un pasajero, con las relaciones que pida el llamador
-  async getViajesDePasajero(idPasajero: number, relaciones: FindOptionsRelations<ViajesEntity>) {
+  async getViajesDePasajero(
+    idPasajero: number,
+    relaciones: FindOptionsRelations<ViajesEntity>,
+  ) {
     const filas = await this.viajesPasajerosRepository.find({
       where: { idPasajero },
       relations: { viaje: relaciones },
@@ -27,39 +34,55 @@ export class ViajesPasajerosService {
   async contarPorViaje(idsViajes: number[]): Promise<Map<number, number>> {
     if (!idsViajes.length) return new Map();
 
-    const filas: { idViaje: number; cantidad: number }[] = await this.viajesPasajerosRepository
-      .createQueryBuilder('viajePasajero')
-      .select('viajePasajero.idViaje', 'idViaje')
-      .addSelect('COUNT(*)::int', 'cantidad')
-      .where('viajePasajero.idViaje IN (:...ids)', { ids: idsViajes })
-      .groupBy('viajePasajero.idViaje')
-      .getRawMany();
+    const filas: { idViaje: number; cantidad: number }[] =
+      await this.viajesPasajerosRepository
+        .createQueryBuilder('viajePasajero')
+        .select('viajePasajero.idViaje', 'idViaje')
+        .addSelect('COUNT(*)::int', 'cantidad')
+        .where('viajePasajero.idViaje IN (:...ids)', { ids: idsViajes })
+        .groupBy('viajePasajero.idViaje')
+        .getRawMany();
 
     return new Map(filas.map((fila) => [fila.idViaje, fila.cantidad]));
   }
 
   // Suma pasajeros al viaje. Con manager corre dentro de la transaccion del llamador.
-  async agregar(idViaje: number, idsPasajeros: number[], manager?: EntityManager) {
-    const repo = manager ? manager.getRepository(ViajesPasajerosEntity) : this.viajesPasajerosRepository;
+  async agregar(
+    idViaje: number,
+    idsPasajeros: number[],
+    manager?: EntityManager,
+  ) {
+    const repo = manager
+      ? manager.getRepository(ViajesPasajerosEntity)
+      : this.viajesPasajerosRepository;
 
     const yaEstan = await repo.find({
       where: { idViaje, idPasajero: In(idsPasajeros) },
       relations: { pasajero: true },
     });
     if (yaEstan.length) {
-      const nombres = yaEstan.map(({ pasajero }) => `${pasajero.nombres} ${pasajero.apellido}`).join(', ');
+      const nombres = yaEstan
+        .map(({ pasajero }) => `${pasajero.nombres} ${pasajero.apellido}`)
+        .join(', ');
       throw new ConflictException(`Ya están en el viaje: ${nombres}`);
     }
 
     // Un solo INSERT con todas las filas: es atomico
-    await repo.insert(idsPasajeros.map((idPasajero) => ({ idPasajero, idViaje })));
+    await repo.insert(
+      idsPasajeros.map((idPasajero) => ({ idPasajero, idViaje })),
+    );
   }
 
   // Borra la fila: la tabla no tiene Estado
   async quitar(idViaje: number, idPasajero: number) {
-    const { affected } = await this.viajesPasajerosRepository.delete({ idViaje, idPasajero });
+    const { affected } = await this.viajesPasajerosRepository.delete({
+      idViaje,
+      idPasajero,
+    });
     if (!affected) {
-      throw new NotFoundException(`El pasajero con id ${idPasajero} no está en el viaje ${idViaje}`);
+      throw new NotFoundException(
+        `El pasajero con id ${idPasajero} no está en el viaje ${idViaje}`,
+      );
     }
   }
 }

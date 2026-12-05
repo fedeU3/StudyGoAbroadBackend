@@ -1,4 +1,11 @@
-import { ArrayUnique, IsArray, IsInt, IsOptional, Matches, ValidateIf } from 'class-validator';
+import {
+  ArrayUnique,
+  IsArray,
+  IsInt,
+  IsOptional,
+  Matches,
+  ValidateIf,
+} from 'class-validator';
 import { FECHA_REGEX } from '../../common/validators/formats';
 
 export class CreateViajeDto {
@@ -7,8 +14,13 @@ export class CreateViajeDto {
 
   // Fecha tentativa (YYYY-MM-DD). Es obligatoria salvo que venga el vuelo
   // internacional de ida: en ese caso la fecha del viaje es la de ese vuelo.
-  @ValidateIf((dto: CreateViajeDto) => dto.fechaSalida !== undefined || dto.idVueloInternacionalIda == null)
-  @Matches(FECHA_REGEX, { message: 'fechaSalida debe tener formato YYYY-MM-DD' })
+  @ValidateIf(
+    (dto: CreateViajeDto) =>
+      dto.fechaSalida !== undefined || dto.idVueloInternacionalIda == null,
+  )
+  @Matches(FECHA_REGEX, {
+    message: 'fechaSalida debe tener formato YYYY-MM-DD',
+  })
   fechaSalida?: string;
 
   // Vuelos del grupo, todos opcionales. Los internacionales tienen que ser

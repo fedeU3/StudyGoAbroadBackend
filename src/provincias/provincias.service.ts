@@ -8,7 +8,7 @@ export class ProvinciasService {
   constructor(
     @InjectRepository(ProvinciasEntity)
     private readonly provinciasRepository: Repository<ProvinciasEntity>,
-  ) { }
+  ) {}
 
   getAll() {
     return this.provinciasRepository.find({ order: { provincia: 'ASC' } });

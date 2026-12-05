@@ -10,8 +10,8 @@ import { ChangePasswordDto } from '../usuarios/dto/change-password.dto';
 export class AuthService {
   constructor(
     private readonly usuariosService: UsuariosService,
-    private jwtService: JwtService
-  ) { }
+    private jwtService: JwtService,
+  ) {}
 
   getMe(user: UsuariosEntity) {
     return this.usuariosService.toResponse(user);
@@ -34,7 +34,7 @@ export class AuthService {
     const token = this.jwtService.sign({
       id: existingUser.idUsuario,
       rol: existingUser.rol?.rol,
-    })
+    });
 
     // Actualiza el token en la base de datos
     await this.usuariosService.updateToken(existingUser.idUsuario, token);

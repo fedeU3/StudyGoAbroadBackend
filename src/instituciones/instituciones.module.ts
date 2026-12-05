@@ -11,4 +11,4 @@ import { PasajerosModule } from '../pasajeros/pasajeros.module';
   providers: [InstitucionesService],
   exports: [InstitucionesService],
 })
-export class InstitucionesModule { }
+export class InstitucionesModule {}

@@ -1,5 +1,18 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Between, DataSource, FindOptionsWhere, In, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  Between,
+  DataSource,
+  FindOptionsWhere,
+  In,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ViajesEntity } from './viajes.entity';
 import { ViajesPasajerosService } from '../viajes-pasajeros/viajes-pasajeros.service';
@@ -13,12 +26,23 @@ import { PasajerosViajeDto } from './dto/pasajeros-viaje.dto';
 import { Paginated } from '../common/dto/pagination-query.dto';
 import { fechaDe, hoy } from '../common/validators/formats';
 import { MorosidadService } from '../cuotas-viaje/morosidad.service';
-import { morosidadPorPasajero, resumenMorosidad } from '../cuotas-viaje/morosidad';
+import {
+  morosidadPorPasajero,
+  resumenMorosidad,
+} from '../cuotas-viaje/morosidad';
 
 // Tramos del viaje: cada campo solo admite vuelos de su tipo
 const TRAMOS = [
-  { campo: 'idVueloInternacionalIda', tipo: 'I', nombre: 'internacional de ida' },
-  { campo: 'idVueloInternacionalVuelta', tipo: 'I', nombre: 'internacional de vuelta' },
+  {
+    campo: 'idVueloInternacionalIda',
+    tipo: 'I',
+    nombre: 'internacional de ida',
+  },
+  {
+    campo: 'idVueloInternacionalVuelta',
+    tipo: 'I',
+    nombre: 'internacional de vuelta',
+  },
   { campo: 'idVueloNacionalIda', tipo: 'N', nombre: 'nacional de ida' },
   { campo: 'idVueloNacionalVuelta', tipo: 'N', nombre: 'nacional de vuelta' },
 ] as const;
@@ -57,7 +81,7 @@ export class ViajesService {
     @InjectRepository(VuelosEntity)
     private readonly vuelosRepository: Repository<VuelosEntity>,
     private readonly morosidadService: MorosidadService,
-  ) { }
+  ) {}
 
   async getAll(query: ViajesQueryDto) {
     const filtros: FindOptionsWhere<ViajesEntity> = {};
@@ -103,7 +127,10 @@ export class ViajesService {
     await this.getPasajeros([idPasajero]);
 
     const viajes = (
-      await this.viajesPasajerosService.getViajesDePasajero(idPasajero, { programa: true, ...RELACIONES_VUELOS })
+      await this.viajesPasajerosService.getViajesDePasajero(idPasajero, {
+        programa: true,
+        ...RELACIONES_VUELOS,
+      })
     ).sort((a, b) => b.fechaSalida.localeCompare(a.fechaSalida));
 
     return this.conCantidadPasajeros(viajes);
@@ -113,7 +140,11 @@ export class ViajesService {
     const viaje = await this.viajesRepository.findOne({
       where: { idViaje: id },
       relations: {
-        programa: { tipoPrograma: true, paisDestino: true, paisExcursion: true },
+        programa: {
+          tipoPrograma: true,
+          paisDestino: true,
+          paisExcursion: true,
+        },
         ...RELACIONES_VUELOS,
         inscripciones: { pasajero: { pasaporte: true, institucion: true } },
       },
@@ -124,7 +155,10 @@ export class ViajesService {
     }
 
     // Morosidad de cada pasajero en este viaje (no en sus otros viajes)
-    const meses = morosidadPorPasajero(await this.morosidadService.cuotasAplicadas({ idViaje: id }), hoy());
+    const meses = morosidadPorPasajero(
+      await this.morosidadService.cuotasAplicadas({ idViaje: id }),
+      hoy(),
+    );
 
     const { inscripciones, ...resto } = viaje;
     const pasajeros = inscripciones
@@ -135,13 +169,23 @@ export class ViajesService {
         dni: pasajero.dni,
         email: pasajero.email,
         estado: pasajero.estado,
-        institucion: { idInstitucion: pasajero.institucion.idInstitucion, institucion: pasajero.institucion.institucion },
+        institucion: {
+          idInstitucion: pasajero.institucion.idInstitucion,
+          institucion: pasajero.institucion.institucion,
+        },
         pasaporte: pasajero.pasaporte ?? null,
         ...resumenMorosidad(meses.get(pasajero.idPasajero) ?? 0),
       }))
-      .sort((a, b) => a.apellido.localeCompare(b.apellido, 'es') || a.nombres.localeCompare(b.nombres, 'es'));
+      .sort(
+        (a, b) =>
+          a.apellido.localeCompare(b.apellido, 'es') ||
+          a.nombres.localeCompare(b.nombres, 'es'),
+      );
 
-    return { ...this.resumen(resto as ViajesEntity, pasajeros.length), pasajeros };
+    return {
+      ...this.resumen(resto as ViajesEntity, pasajeros.length),
+      pasajeros,
+    };
   }
 
   async create(dto: CreateViajeDto) {
@@ -161,7 +205,11 @@ export class ViajesService {
         }),
       );
       if (idsPasajeros.length) {
-        await this.viajesPasajerosService.agregar(viaje.idViaje, idsPasajeros, manager);
+        await this.viajesPasajerosService.agregar(
+          viaje.idViaje,
+          idsPasajeros,
+          manager,
+        );
       }
       return viaje.idViaje;
     });
@@ -184,7 +232,11 @@ export class ViajesService {
     const vuelos = await this.validarVuelos(idsFinales);
 
     Object.assign(viaje, this.idsDe(vuelos));
-    viaje.fechaSalida = this.definirFechaSalida(vuelos, dto.fechaSalida ?? viaje.fechaSalida, dto.fechaSalida);
+    viaje.fechaSalida = this.definirFechaSalida(
+      vuelos,
+      dto.fechaSalida ?? viaje.fechaSalida,
+      dto.fechaSalida,
+    );
     await this.viajesRepository.save(viaje);
 
     const detalle = await this.getById(id);
@@ -200,7 +252,9 @@ export class ViajesService {
     const agregados = new Set(dto.idsPasajeros);
     return {
       ...detalle,
-      advertencias: this.advertenciasPasaporte(detalle, (idPasajero) => agregados.has(idPasajero)),
+      advertencias: this.advertenciasPasaporte(detalle, (idPasajero) =>
+        agregados.has(idPasajero),
+      ),
     };
   }
 
@@ -208,7 +262,9 @@ export class ViajesService {
     await this.getViaje(id);
 
     // Los pagos apuntan a la inscripción (FK compuesta): no se puede borrar si tiene pagos
-    const [{ tienePagos }] = await this.dataSource.query<{ tienePagos: boolean }[]>(
+    const [{ tienePagos }] = await this.dataSource.query<
+      { tienePagos: boolean }[]
+    >(
       `SELECT EXISTS (SELECT 1 FROM "Pagos" WHERE "IdPasajero" = $1 AND "IdViaje" = $2) AS "tienePagos"`,
       [idPasajero, id],
     );
@@ -234,13 +290,21 @@ export class ViajesService {
   }
 
   private async conCantidadPasajeros(viajes: ViajesEntity[]) {
-    const porViaje = await this.viajesPasajerosService.contarPorViaje(viajes.map((viaje) => viaje.idViaje));
-    return viajes.map((viaje) => this.resumen(viaje, porViaje.get(viaje.idViaje) ?? 0));
+    const porViaje = await this.viajesPasajerosService.contarPorViaje(
+      viajes.map((viaje) => viaje.idViaje),
+    );
+    return viajes.map((viaje) =>
+      this.resumen(viaje, porViaje.get(viaje.idViaje) ?? 0),
+    );
   }
 
   // Con vuelo internacional de ida, la fecha del viaje es la de ese vuelo.
   // Sin ese vuelo, es la fecha tentativa que se cargo.
-  private definirFechaSalida(vuelos: VuelosViaje, fechaTentativa?: string, fechaEnviada?: string) {
+  private definirFechaSalida(
+    vuelos: VuelosViaje,
+    fechaTentativa?: string,
+    fechaEnviada?: string,
+  ) {
     const ida = vuelos.idVueloInternacionalIda;
     if (ida) {
       if (fechaEnviada !== undefined) {
@@ -251,7 +315,9 @@ export class ViajesService {
       return fechaDe(ida.fecha);
     }
     if (!fechaTentativa) {
-      throw new BadRequestException('fechaSalida es obligatoria si no hay vuelo internacional de ida');
+      throw new BadRequestException(
+        'fechaSalida es obligatoria si no hay vuelo internacional de ida',
+      );
     }
     return fechaTentativa;
   }
@@ -277,18 +343,34 @@ export class ViajesService {
       vuelos[campo] = vuelo;
     }
 
-    this.validarIdaVuelta(vuelos.idVueloInternacionalIda, vuelos.idVueloInternacionalVuelta, 'internacional');
-    this.validarIdaVuelta(vuelos.idVueloNacionalIda, vuelos.idVueloNacionalVuelta, 'nacional');
+    this.validarIdaVuelta(
+      vuelos.idVueloInternacionalIda,
+      vuelos.idVueloInternacionalVuelta,
+      'internacional',
+    );
+    this.validarIdaVuelta(
+      vuelos.idVueloNacionalIda,
+      vuelos.idVueloNacionalVuelta,
+      'nacional',
+    );
 
     return vuelos;
   }
 
-  private validarIdaVuelta(ida: VuelosEntity | null, vuelta: VuelosEntity | null, tipo: string) {
+  private validarIdaVuelta(
+    ida: VuelosEntity | null,
+    vuelta: VuelosEntity | null,
+    tipo: string,
+  ) {
     if (vuelta && !ida) {
-      throw new BadRequestException(`No se puede cargar el vuelo ${tipo} de vuelta sin el de ida`);
+      throw new BadRequestException(
+        `No se puede cargar el vuelo ${tipo} de vuelta sin el de ida`,
+      );
     }
     if (ida && vuelta && vuelta.fecha <= ida.fecha) {
-      throw new BadRequestException(`El vuelo ${tipo} de vuelta tiene que ser posterior al de ida`);
+      throw new BadRequestException(
+        `El vuelo ${tipo} de vuelta tiene que ser posterior al de ida`,
+      );
     }
   }
 
@@ -306,16 +388,23 @@ export class ViajesService {
   ) {
     const vuelta = detalle.vueloInternacionalVuelta;
     const ida = detalle.vueloInternacionalIda;
-    const referencia = vuelta ? fechaDe(vuelta.fecha) : ida ? fechaDe(ida.fecha) : detalle.fechaSalida;
+    const referencia = vuelta
+      ? fechaDe(vuelta.fecha)
+      : ida
+        ? fechaDe(ida.fecha)
+        : detalle.fechaSalida;
     const momento = vuelta ? 'antes de la vuelta' : 'antes de la salida';
 
     return detalle.pasajeros
       .filter((pasajero) => incluir(pasajero.idPasajero))
       .flatMap((pasajero) => {
         const nombre = `${pasajero.nombres} ${pasajero.apellido}`;
-        if (!pasajero.pasaporte) return [`${nombre} no tiene pasaporte cargado`];
+        if (!pasajero.pasaporte)
+          return [`${nombre} no tiene pasaporte cargado`];
         if (pasajero.pasaporte.fechaVencimiento < referencia) {
-          return [`El pasaporte de ${nombre} vence el ${pasajero.pasaporte.fechaVencimiento}, ${momento} (${referencia})`];
+          return [
+            `El pasaporte de ${nombre} vence el ${pasajero.pasaporte.fechaVencimiento}, ${momento} (${referencia})`,
+          ];
         }
         return [];
       });
@@ -333,7 +422,9 @@ export class ViajesService {
   private async getPrograma(idPrograma: number) {
     const programa = await this.programasRepository.findOneBy({ idPrograma });
     if (!programa) {
-      throw new NotFoundException(`Programa con id ${idPrograma} no encontrado`);
+      throw new NotFoundException(
+        `Programa con id ${idPrograma} no encontrado`,
+      );
     }
 
     return programa;
@@ -344,17 +435,27 @@ export class ViajesService {
   private async getPasajeros(ids: number[], exigirActivos = false) {
     if (!ids.length) return [];
 
-    const pasajeros = await this.pasajerosRepository.findBy({ idPasajero: In(ids) });
-    const encontrados = new Set(pasajeros.map((pasajero) => pasajero.idPasajero));
+    const pasajeros = await this.pasajerosRepository.findBy({
+      idPasajero: In(ids),
+    });
+    const encontrados = new Set(
+      pasajeros.map((pasajero) => pasajero.idPasajero),
+    );
     const faltante = ids.find((id) => !encontrados.has(id));
     if (faltante !== undefined) {
       throw new NotFoundException(`Pasajero con id ${faltante} no encontrado`);
     }
 
-    const deBaja = exigirActivos ? pasajeros.filter((pasajero) => pasajero.estado !== 'A') : [];
+    const deBaja = exigirActivos
+      ? pasajeros.filter((pasajero) => pasajero.estado !== 'A')
+      : [];
     if (deBaja.length) {
-      const nombres = deBaja.map((pasajero) => `${pasajero.nombres} ${pasajero.apellido}`).join(', ');
-      throw new BadRequestException(`No se pueden sumar al viaje pasajeros dados de baja: ${nombres}`);
+      const nombres = deBaja
+        .map((pasajero) => `${pasajero.nombres} ${pasajero.apellido}`)
+        .join(', ');
+      throw new BadRequestException(
+        `No se pueden sumar al viaje pasajeros dados de baja: ${nombres}`,
+      );
     }
 
     return pasajeros;

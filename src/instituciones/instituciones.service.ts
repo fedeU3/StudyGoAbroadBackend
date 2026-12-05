@@ -13,14 +13,17 @@ export class InstitucionesService {
     @InjectRepository(InstitucionesEntity)
     private readonly institucionesRepository: Repository<InstitucionesEntity>,
     private readonly pasajerosService: PasajerosService,
-  ) { }
+  ) {}
 
   getAll(query: InstitucionesQueryDto) {
     const where: FindOptionsWhere<InstitucionesEntity> = {};
     if (!query.incluirBajas) where.estado = 'A';
     if (query.search) where.institucion = ILike(`%${query.search}%`);
 
-    return this.institucionesRepository.find({ where, order: { institucion: 'ASC' } });
+    return this.institucionesRepository.find({
+      where,
+      order: { institucion: 'ASC' },
+    });
   }
 
   async getById(id: number) {
@@ -42,16 +45,23 @@ export class InstitucionesService {
   }
 
   create(dto: CreateInstitucionDto) {
-    const institucion = this.institucionesRepository.create({ ...dto, estado: 'A' });
+    const institucion = this.institucionesRepository.create({
+      ...dto,
+      estado: 'A',
+    });
     return this.institucionesRepository.save(institucion);
   }
 
   async update(id: number, dto: UpdateInstitucionDto) {
-    const item = await this.institucionesRepository.findOneBy({ idInstitucion: id });
+    const item = await this.institucionesRepository.findOneBy({
+      idInstitucion: id,
+    });
     if (!item) {
       throw new NotFoundException(`Institución con id ${id} no encontrada`);
     }
 
-    return this.institucionesRepository.save(this.institucionesRepository.merge(item, dto));
+    return this.institucionesRepository.save(
+      this.institucionesRepository.merge(item, dto),
+    );
   }
 }

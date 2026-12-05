@@ -8,7 +8,11 @@ import { MorosidadService } from '../cuotas-viaje/morosidad.service';
 
 describe('PasajerosService', () => {
   let service: PasajerosService;
-  const pasajerosRepository = { find: jest.fn(), findAndCount: jest.fn(), findOne: jest.fn() };
+  const pasajerosRepository = {
+    find: jest.fn(),
+    findAndCount: jest.fn(),
+    findOne: jest.fn(),
+  };
   const morosidadService = { cuotasAplicadas: jest.fn() };
 
   const contacto = (idContacto: number) => ({
@@ -23,7 +27,10 @@ describe('PasajerosService', () => {
   });
 
   // Pasajero con todos los datos; cada caso pisa lo que necesita
-  const pasajero = (idPasajero: number, datos: Record<string, unknown> = {}) => ({
+  const pasajero = (
+    idPasajero: number,
+    datos: Record<string, unknown> = {},
+  ) => ({
     idPasajero,
     idFactura: `TEST-${idPasajero}`,
     idPasaporte: idPasajero,
@@ -56,22 +63,30 @@ describe('PasajerosService', () => {
     pasajero(4, { contactos: [] }),
   ];
 
-  const query = (datos: Partial<PasajerosQueryDto> = {}) => ({ page: 1, limit: 20, ...datos }) as PasajerosQueryDto;
+  const query = (datos: Partial<PasajerosQueryDto> = {}) =>
+    ({ page: 1, limit: 20, ...datos }) as PasajerosQueryDto;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     morosidadService.cuotasAplicadas.mockResolvedValue([]);
 
     // Responde según lo que pide cada consulta: candidatos, completitud o página
-    pasajerosRepository.find.mockImplementation(({ where }: { where: { idPasajero?: { value: number[] } } }) => {
-      const ids = where.idPasajero?.value;
-      return Promise.resolve(ids ? pasajeros.filter((p) => ids.includes(p.idPasajero)) : pasajeros);
-    });
+    pasajerosRepository.find.mockImplementation(
+      ({ where }: { where: { idPasajero?: { value: number[] } } }) => {
+        const ids = where.idPasajero?.value;
+        return Promise.resolve(
+          ids ? pasajeros.filter((p) => ids.includes(p.idPasajero)) : pasajeros,
+        );
+      },
+    );
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         PasajerosService,
-        { provide: getRepositoryToken(PasajerosEntity), useValue: pasajerosRepository },
+        {
+          provide: getRepositoryToken(PasajerosEntity),
+          useValue: pasajerosRepository,
+        },
         { provide: MorosidadService, useValue: morosidadService },
       ],
     }).compile();
@@ -81,18 +96,29 @@ describe('PasajerosService', () => {
 
   describe('getAll', () => {
     it('agrega estadoInfo y camposFaltantes a cada pasajero', async () => {
-      pasajerosRepository.findAndCount.mockResolvedValue([pasajeros.slice(0, 2), 2]);
+      pasajerosRepository.findAndCount.mockResolvedValue([
+        pasajeros.slice(0, 2),
+        2,
+      ]);
 
       const resultado = await service.getAll(query());
 
-      expect(resultado.items.map((p) => [p.idPasajero, p.estadoInfo, p.camposFaltantes])).toEqual([
+      expect(
+        resultado.items.map((p) => [
+          p.idPasajero,
+          p.estadoInfo,
+          p.camposFaltantes,
+        ]),
+      ).toEqual([
         [1, 'COMPLETA', []],
         [2, 'BASICA', ['dieta']],
       ]);
     });
 
     it('filtra por estadoInfo antes de paginar', async () => {
-      const resultado = await service.getAll(query({ estadoInfo: ['INCOMPLETA'], limit: 1 }));
+      const resultado = await service.getAll(
+        query({ estadoInfo: ['INCOMPLETA'], limit: 1 }),
+      );
 
       expect(resultado.total).toBe(2);
       expect(resultado.items.map((p) => p.idPasajero)).toEqual([3]);
@@ -101,12 +127,18 @@ describe('PasajerosService', () => {
     it('soloIncompletos deja afuera a los COMPLETA', async () => {
       const resultado = await service.getAll(query({ soloIncompletos: true }));
 
-      expect(resultado.items.map((p) => p.estadoInfo)).toEqual(['BASICA', 'INCOMPLETA', 'INCOMPLETA']);
+      expect(resultado.items.map((p) => p.estadoInfo)).toEqual([
+        'BASICA',
+        'INCOMPLETA',
+        'INCOMPLETA',
+      ]);
       expect(resultado.total).toBe(3);
     });
 
     it('soloIncompletos junto con estadoInfo se combinan', async () => {
-      const resultado = await service.getAll(query({ estadoInfo: ['COMPLETA', 'BASICA'], soloIncompletos: true }));
+      const resultado = await service.getAll(
+        query({ estadoInfo: ['COMPLETA', 'BASICA'], soloIncompletos: true }),
+      );
 
       expect(resultado.items.map((p) => p.idPasajero)).toEqual([2]);
     });
@@ -128,8 +160,17 @@ describe('PasajerosService', () => {
     });
 
     it('trae el estado de cuenta de cada viaje para la ficha', async () => {
-      pasajerosRepository.findOne.mockResolvedValue({ ...pasajero(5), inscripciones: [] });
-      const cuota = { idPasajero: 5, nombrePrograma: 'Prueba', idCuota: 1, numeroCuota: 1, fechaVencimiento: '2020-01-10' };
+      pasajerosRepository.findOne.mockResolvedValue({
+        ...pasajero(5),
+        inscripciones: [],
+      });
+      const cuota = {
+        idPasajero: 5,
+        nombrePrograma: 'Prueba',
+        idCuota: 1,
+        numeroCuota: 1,
+        fechaVencimiento: '2020-01-10',
+      };
       morosidadService.cuotasAplicadas.mockResolvedValue([
         { ...cuota, idViaje: 1, monto: '500.00', aplicado: '500.00' },
         { ...cuota, idViaje: 2, monto: '800.00', aplicado: '300.00' },
@@ -139,7 +180,12 @@ describe('PasajerosService', () => {
 
       expect(morosidadService.cuotasAplicadas).toHaveBeenCalledTimes(1);
       expect(detalle.estadoCuenta.moneda).toBe('GBP');
-      expect(detalle.estadoCuenta.inscripciones.map(({ idViaje, saldo }) => [idViaje, saldo])).toEqual([
+      expect(
+        detalle.estadoCuenta.inscripciones.map(({ idViaje, saldo }) => [
+          idViaje,
+          saldo,
+        ]),
+      ).toEqual([
         [1, '0.00'],
         [2, '500.00'],
       ]);
@@ -149,7 +195,14 @@ describe('PasajerosService', () => {
 
   describe('getAll con todos=true (impresión)', () => {
     it('trae todos los que pasan los filtros, sin paginar', async () => {
-      const resultado = await service.getAll(query({ todos: true, estadoInfo: ['INCOMPLETA', 'BASICA'], page: 3, limit: 1 }));
+      const resultado = await service.getAll(
+        query({
+          todos: true,
+          estadoInfo: ['INCOMPLETA', 'BASICA'],
+          page: 3,
+          limit: 1,
+        }),
+      );
 
       expect(resultado.items.map((p) => p.idPasajero)).toEqual([2, 3, 4]);
       expect(resultado.page).toBe(1);
@@ -160,14 +213,18 @@ describe('PasajerosService', () => {
 
       await service.getAll(query({ todos: true, page: 5 }));
 
-      expect(pasajerosRepository.findAndCount).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 1000 }));
+      expect(pasajerosRepository.findAndCount).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 0, take: 1000 }),
+      );
     });
 
     it('si superan el tope, pide más filtros en vez de cortar el listado', async () => {
       pasajerosRepository.findAndCount.mockResolvedValue([pasajeros, 1001]);
 
       await expect(service.getAll(query({ todos: true }))).rejects.toThrow(
-        new BadRequestException('Hay 1001 pasajeros con esos filtros y se pueden imprimir hasta 1000: agregá filtros'),
+        new BadRequestException(
+          'Hay 1001 pasajeros con esos filtros y se pueden imprimir hasta 1000: agregá filtros',
+        ),
       );
     });
   });

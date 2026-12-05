@@ -11,4 +11,4 @@ import { PasajerosEntity } from '../pasajeros/pasajeros.entity';
   providers: [PasaportesService],
   exports: [PasaportesService],
 })
-export class PasaportesModule { }
+export class PasaportesModule {}

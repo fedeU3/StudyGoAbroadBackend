@@ -10,4 +10,4 @@ import { TiposProgramasEntity } from './tipos-programas.entity';
   providers: [TiposProgramasService],
   exports: [TiposProgramasService],
 })
-export class TiposProgramasModule { }
+export class TiposProgramasModule {}

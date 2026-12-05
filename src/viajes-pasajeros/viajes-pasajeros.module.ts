@@ -9,4 +9,4 @@ import { ViajesPasajerosService } from './viajes-pasajeros.service';
   providers: [ViajesPasajerosService],
   exports: [ViajesPasajerosService],
 })
-export class ViajesPasajerosModule { }
+export class ViajesPasajerosModule {}

@@ -13,12 +13,20 @@ describe('ContactosPasajeroService', () => {
     find: jest.fn(),
     findOneBy: jest.fn(),
     create: jest.fn((datos: Contacto) => datos),
-    merge: jest.fn((item: Contacto, datos: Contacto) => ({ ...item, ...datos })),
+    merge: jest.fn((item: Contacto, datos: Contacto) => ({
+      ...item,
+      ...datos,
+    })),
     save: jest.fn((item: Contacto) => Promise.resolve(item)),
   };
   const pasajerosRepository = { existsBy: jest.fn() };
 
-  const dto = { tipo: 'MADRE', nombres: 'Ana', apellido: 'Pérez', celular: '+5493815550000' };
+  const dto = {
+    tipo: 'MADRE',
+    nombres: 'Ana',
+    apellido: 'Pérez',
+    celular: '+5493815550000',
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -26,8 +34,14 @@ describe('ContactosPasajeroService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ContactosPasajeroService,
-        { provide: getRepositoryToken(ContactosPasajeroEntity), useValue: contactosRepository },
-        { provide: getRepositoryToken(PasajerosEntity), useValue: pasajerosRepository },
+        {
+          provide: getRepositoryToken(ContactosPasajeroEntity),
+          useValue: contactosRepository,
+        },
+        {
+          provide: getRepositoryToken(PasajerosEntity),
+          useValue: pasajerosRepository,
+        },
       ],
     }).compile();
 
@@ -88,19 +102,31 @@ describe('ContactosPasajeroService', () => {
 
   describe('update', () => {
     it('busca el contacto dentro del pasajero y aplica los cambios', async () => {
-      contactosRepository.findOneBy.mockResolvedValue({ idContacto: 1, idPasajero: 144, ...dto, estado: 'A' });
+      contactosRepository.findOneBy.mockResolvedValue({
+        idContacto: 1,
+        idPasajero: 144,
+        ...dto,
+        estado: 'A',
+      });
 
       const actualizado = await service.update(144, 1, { estado: 'B' });
 
-      expect(contactosRepository.findOneBy).toHaveBeenCalledWith({ idContacto: 1, idPasajero: 144 });
+      expect(contactosRepository.findOneBy).toHaveBeenCalledWith({
+        idContacto: 1,
+        idPasajero: 144,
+      });
       expect(actualizado.estado).toBe('B');
     });
 
     it('devuelve 404 si el contacto es de otro pasajero o no existe', async () => {
       contactosRepository.findOneBy.mockResolvedValue(null);
 
-      await expect(service.update(145, 1, { celular: '+5493815559999' })).rejects.toThrow(
-        new NotFoundException('Contacto con id 1 no encontrado para el pasajero 145'),
+      await expect(
+        service.update(145, 1, { celular: '+5493815559999' }),
+      ).rejects.toThrow(
+        new NotFoundException(
+          'Contacto con id 1 no encontrado para el pasajero 145',
+        ),
       );
       expect(contactosRepository.save).not.toHaveBeenCalled();
     });

@@ -13,12 +13,19 @@ export interface CuotaPlan {
   fechaVencimiento: string;
 }
 
-export function aplicarPago(cuotas: CuotaPlan[], abonadoAntes: string, montoPago: string) {
+export function aplicarPago(
+  cuotas: CuotaPlan[],
+  abonadoAntes: string,
+  montoPago: string,
+) {
   const antes = aCentavos(abonadoAntes);
   const despues = antes + aCentavos(montoPago);
 
   let acumulado = 0;
-  const cuotasCubiertas: (CuotaPlan & { aplicado: string; saldoCuota: string })[] = [];
+  const cuotasCubiertas: (CuotaPlan & {
+    aplicado: string;
+    saldoCuota: string;
+  })[] = [];
   for (const cuota of cuotas) {
     const desde = acumulado;
     const monto = aCentavos(cuota.monto);

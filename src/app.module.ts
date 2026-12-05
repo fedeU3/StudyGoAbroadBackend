@@ -23,13 +23,11 @@ import { MediosDePagoModule } from './medios-de-pago/medios-de-pago.module';
 import { ContactosPasajeroModule } from './contactos-pasajero/contactos-pasajero.module';
 import { CuotasViajeModule } from './cuotas-viaje/cuotas-viaje.module';
 
-
-
 @Module({
   imports: [
     ConfigModule.forRoot(),
     TypeOrmModule.forRoot({
-      type: "postgres",
+      type: 'postgres',
       url: process.env.DATABASE_URL,
       // El pooler de Supabase en modo sesion (puerto 5432) admite 15 clientes en
       // total, compartidos con cualquier cliente SQL abierto (DBeaver, psql).
@@ -43,7 +41,7 @@ import { CuotasViajeModule } from './cuotas-viaje/cuotas-viaje.module';
       //logging: ['query', 'error'],
       // Registra automaticamente las entidades de cada TypeOrmModule.forFeature
       autoLoadEntities: true,
-      schema: "public",
+      schema: 'public',
     }),
     UsuariosModule,
     ProvinciasModule,
@@ -65,9 +63,8 @@ import { CuotasViajeModule } from './cuotas-viaje/cuotas-viaje.module';
     MediosDePagoModule,
     ContactosPasajeroModule,
     CuotasViajeModule,
-
   ],
   controllers: [HomeController],
   providers: [],
 })
-export class AppModule { }
+export class AppModule {}

@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { PasaportesService } from './pasaportes.service';
 import { CreatePasaporteDto } from './dto/create-pasaporte.dto';
 import { UpdatePasaporteDto } from './dto/update-pasaporte.dto';
@@ -9,7 +18,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller()
 @Auth()
 export class PasaportesController {
-  constructor(private readonly pasaportesService: PasaportesService) { }
+  constructor(private readonly pasaportesService: PasaportesService) {}
 
   @Get('pasaportes/por-vencer')
   getPorVencer(@Query() query: PorVencerQueryDto) {
@@ -22,12 +31,18 @@ export class PasaportesController {
   }
 
   @Post('pasajeros/:id/pasaporte')
-  create(@Param('id', ParseIntPipe) id: number, @Body() dto: CreatePasaporteDto) {
+  create(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreatePasaporteDto,
+  ) {
     return this.pasaportesService.createForPasajero(id, dto);
   }
 
   @Patch('pasajeros/:id/pasaporte')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePasaporteDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePasaporteDto,
+  ) {
     return this.pasaportesService.updateForPasajero(id, dto);
   }
 }

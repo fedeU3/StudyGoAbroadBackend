@@ -4,13 +4,23 @@ import { PasajerosQueryDto } from './pasajeros-query.dto';
 
 // Igual que el ValidationPipe global: conversión implícita de la query string
 async function convertir(query: Record<string, unknown>) {
-  const dto = plainToInstance(PasajerosQueryDto, query, { enableImplicitConversion: true });
-  return { dto, errores: await validate(dto, { whitelist: true, forbidNonWhitelisted: true }) };
+  const dto = plainToInstance(PasajerosQueryDto, query, {
+    enableImplicitConversion: true,
+  });
+  return {
+    dto,
+    errores: await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  };
 }
 
 describe('PasajerosQueryDto', () => {
   it('separa alertaMorosidad por comas', async () => {
-    const { dto, errores } = await convertir({ alertaMorosidad: 'AMARILLO, ROJO' });
+    const { dto, errores } = await convertir({
+      alertaMorosidad: 'AMARILLO, ROJO',
+    });
     expect(errores).toHaveLength(0);
     expect(dto.alertaMorosidad).toEqual(['AMARILLO', 'ROJO']);
   });
@@ -41,7 +51,10 @@ describe('PasajerosQueryDto', () => {
   });
 
   it('valida mesVencimiento y soloPendientes', async () => {
-    const ok = await convertir({ mesVencimiento: '2026-12', soloPendientes: 'true' });
+    const ok = await convertir({
+      mesVencimiento: '2026-12',
+      soloPendientes: 'true',
+    });
     expect(ok.errores).toHaveLength(0);
     expect(ok.dto.soloPendientes).toBe(true);
 

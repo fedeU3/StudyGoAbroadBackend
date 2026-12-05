@@ -35,7 +35,9 @@ export class CreatePasajeroDto {
   dni: string;
 
   // YYYY-MM-DD, no futura (se valida en el service)
-  @Matches(FECHA_REGEX, { message: 'fechaNacimiento debe tener formato YYYY-MM-DD' })
+  @Matches(FECHA_REGEX, {
+    message: 'fechaNacimiento debe tener formato YYYY-MM-DD',
+  })
   fechaNacimiento: string;
 
   @IsString()
@@ -73,7 +75,10 @@ export class CreatePasajeroDto {
 
   // Los links y textos aceptan null para borrarlos. Los "hecha" no: la columna es NOT NULL.
   @IsOptional()
-  @IsUrl({ require_protocol: true }, { message: 'linkETA debe ser una URL con http:// o https://' })
+  @IsUrl(
+    { require_protocol: true },
+    { message: 'linkETA debe ser una URL con http:// o https://' },
+  )
   @MaxLength(500)
   linkETA?: string | null;
 
@@ -82,12 +87,17 @@ export class CreatePasajeroDto {
   etaHecha?: boolean;
 
   @IsOptional()
-  @IsUrl({ require_protocol: true }, { message: 'linkAutorizacion debe ser una URL con http:// o https://' })
+  @IsUrl(
+    { require_protocol: true },
+    { message: 'linkAutorizacion debe ser una URL con http:// o https://' },
+  )
   @MaxLength(500)
   linkAutorizacion?: string | null;
 
   @IsOptional()
-  @IsIn(TIPOS_AUTORIZACION, { message: `tipoAutorizacion acepta: ${TIPOS_AUTORIZACION.join(', ')}` })
+  @IsIn(TIPOS_AUTORIZACION, {
+    message: `tipoAutorizacion acepta: ${TIPOS_AUTORIZACION.join(', ')}`,
+  })
   tipoAutorizacion?: string | null;
 
   @ValidateIf((_, valor) => valor !== undefined)

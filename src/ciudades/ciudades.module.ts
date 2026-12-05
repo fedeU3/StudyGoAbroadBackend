@@ -10,4 +10,4 @@ import { CiudadesEntity } from './ciudades.entity';
   providers: [CiudadesService],
   exports: [CiudadesService],
 })
-export class CiudadesModule { }
+export class CiudadesModule {}

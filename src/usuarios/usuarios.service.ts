@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -10,13 +15,12 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class UsuariosService {
-
   constructor(
     @InjectRepository(UsuariosEntity)
     private readonly UsuariosRepository: Repository<UsuariosEntity>,
     @InjectRepository(RolesEntity)
     private readonly rolesRepository: Repository<RolesEntity>,
-  ) { }
+  ) {}
 
   // Nunca se devuelven Password ni Token
   toResponse(usuario: UsuariosEntity) {
@@ -28,19 +32,21 @@ export class UsuariosService {
   }
 
   async getAll() {
-    const usuarios = await this.UsuariosRepository.find({ order: { usuario: 'ASC' } });
+    const usuarios = await this.UsuariosRepository.find({
+      order: { usuario: 'ASC' },
+    });
     return usuarios.map((usuario) => this.toResponse(usuario));
   }
 
   getById(id: number) {
     return this.UsuariosRepository.findOne({
-      where: { idUsuario: id }
+      where: { idUsuario: id },
     });
   }
 
   getByUserName(usuario: string) {
     return this.UsuariosRepository.findOne({
-      where: { usuario }
+      where: { usuario },
     });
   }
 
@@ -67,7 +73,9 @@ export class UsuariosService {
           where: { idRol: usuario.idRol },
         });
         if (editores <= 1) {
-          throw new BadRequestException('No se puede quitar el rol al último editor');
+          throw new BadRequestException(
+            'No se puede quitar el rol al último editor',
+          );
         }
       }
 
@@ -84,17 +92,25 @@ export class UsuariosService {
   }
 
   async changePassword(id: number, dto: ChangePasswordDto): Promise<void> {
-    const usuario = await this.UsuariosRepository.findOne({ where: { idUsuario: id } });
+    const usuario = await this.UsuariosRepository.findOne({
+      where: { idUsuario: id },
+    });
     if (!usuario) {
       throw new NotFoundException(`Usuario con id ${id} no encontrado`);
     }
 
-    const passwordMatch = await bcrypt.compare(dto.passwordActual, usuario.password);
+    const passwordMatch = await bcrypt.compare(
+      dto.passwordActual,
+      usuario.password,
+    );
     if (!passwordMatch) {
       throw new UnauthorizedException('La contraseña actual es incorrecta');
     }
 
     const hashedPassword = await bcrypt.hash(dto.passwordNueva, 10);
-    await this.UsuariosRepository.update({ idUsuario: id }, { password: hashedPassword });
+    await this.UsuariosRepository.update(
+      { idUsuario: id },
+      { password: hashedPassword },
+    );
   }
 }

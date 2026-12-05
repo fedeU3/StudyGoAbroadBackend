@@ -10,4 +10,4 @@ import { PaisesEntity } from './paises.entity';
   providers: [PaisesService],
   exports: [PaisesService],
 })
-export class PaisesModule { }
+export class PaisesModule {}
