@@ -9,6 +9,10 @@ export const ESTADOS = ['A', 'B'];
 // Celular con código de país opcional: solo dígitos, sin espacios ni guiones (ej. +5493815550144)
 export const CELULAR_REGEX = /^\+?\d{7,15}$/;
 
+// Teléfono fijo o celular tal como se escribe: dígitos, espacios, guiones y paréntesis,
+// con + opcional al inicio (ej. "0381 421-1234", "+54 (381) 4211234")
+export const TELEFONO_REGEX = /^\+?(?=(?:\D*\d){6})[\d\s()-]+$/;
+
 // Fecha de hoy en formato YYYY-MM-DD
 export function hoy(): string {
   return new Date().toISOString().slice(0, 10);
