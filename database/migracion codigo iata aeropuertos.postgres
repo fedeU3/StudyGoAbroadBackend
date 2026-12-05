@@ -1,0 +1,42 @@
+-- ============================================================
+-- MIGRACIÓN: código IATA de los aeropuertos
+-- ============================================================
+--
+-- Tarea ClickUp 1dfwh7kja0x. Para bases ya creadas con el seed anterior,
+-- que no tenían la columna. Una base nueva ya la trae desde "seed inicial.postgres".
+--
+-- Se puede correr más de una vez. Si queda algún aeropuerto sin código
+-- (por ejemplo uno cargado a mano), el SET NOT NULL falla y no se aplica nada:
+-- hay que agregarle el código en el UPDATE y volver a correrla.
+--
+
+SET search_path TO public;
+
+BEGIN;
+
+ALTER TABLE public."Aeropuetos" ADD COLUMN IF NOT EXISTS "CodigoIATA" CHAR(3);
+
+UPDATE public."Aeropuetos" a
+SET "CodigoIATA" = v.codigo
+FROM (
+  VALUES
+    (1, 'EZE'), (2, 'AEP'), (3, 'COR'), (4, 'TUC'), (5, 'ORD'), (6, 'ATL'), (7, 'JFK'),
+    (8, 'MIA'), (9, 'LAX'), (10, 'YYZ'), (11, 'YVR'), (12, 'LHR'), (13, 'LGW'), (14, 'STN'),
+    (15, 'LTN'), (16, 'LCY'), (17, 'SEN'), (18, 'SYD'), (19, 'MEL'), (20, 'KUL'), (21, 'SIN'),
+    (22, 'DUB'), (23, 'ORK'), (24, 'SNN'), (25, 'EDI'), (26, 'GLA'), (27, 'ABZ'), (28, 'CWL'),
+    (29, 'JNB'), (30, 'CPT'), (31, 'LIM'), (32, 'PTY'), (33, 'GRU'), (34, 'GIG'), (35, 'MEX'),
+    (36, 'BOG'), (37, 'FRA'), (38, 'MUC'), (39, 'MAD'), (40, 'BCN'), (41, 'LIS'), (42, 'CDG'),
+    (43, 'FCO'), (44, 'DOH'), (45, 'DXB'), (46, 'RUH'), (47, 'JED'), (48, 'IST'), (49, 'NRT')
+) AS v(id, codigo)
+WHERE a."IdAeropuerto" = v.id
+  AND a."CodigoIATA" IS NULL;
+
+ALTER TABLE public."Aeropuetos" ALTER COLUMN "CodigoIATA" SET NOT NULL;
+
+ALTER TABLE public."Aeropuetos" DROP CONSTRAINT IF EXISTS "CK_CodigoIATA";
+ALTER TABLE public."Aeropuetos"
+    ADD CONSTRAINT "CK_CodigoIATA" CHECK ("CodigoIATA" ~ '^[A-Z]{3}$');
+
+CREATE UNIQUE INDEX IF NOT EXISTS "UI_CodigoIATA" ON public."Aeropuetos"("CodigoIATA");
+
+COMMIT;
