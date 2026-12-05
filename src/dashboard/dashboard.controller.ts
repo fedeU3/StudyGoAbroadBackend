@@ -6,7 +6,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller('dashboard')
 @Auth()
 export class DashboardController {
-  constructor(private readonly dashboardService: DashboardService) { }
+  constructor(private readonly dashboardService: DashboardService) {}
 
   @Get()
   getResumen() {

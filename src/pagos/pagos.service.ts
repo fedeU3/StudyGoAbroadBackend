@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PagosEntity } from './pagos.entity';
@@ -24,7 +28,7 @@ export class PagosService {
     private readonly viajesRepository: Repository<ViajesEntity>,
     @InjectRepository(CuotasViajeEntity)
     private readonly cuotasRepository: Repository<CuotasViajeEntity>,
-  ) { }
+  ) {}
 
   // Historial del pasajero (de todos sus viajes) con el total abonado.
   // El estado de cada cuota está en /viajes/:id/pasajeros/:idPasajero/estado-cuenta.
@@ -77,20 +81,31 @@ export class PagosService {
       fechaPago: pago.fechaPago,
       montoAbonado: pago.montoAbonado,
       moneda: MONEDA,
-      medioDePago: { idMedioDePago: pago.medioDePago.idMedioDePago, medioDePago: pago.medioDePago.medioDePago },
+      medioDePago: {
+        idMedioDePago: pago.medioDePago.idMedioDePago,
+        medioDePago: pago.medioDePago.medioDePago,
+      },
       pasajero: {
         idPasajero: pasajero.idPasajero,
         nombres: pasajero.nombres,
         apellido: pasajero.apellido,
         dni: pasajero.dni,
-        institucion: { idInstitucion: pasajero.institucion.idInstitucion, institucion: pasajero.institucion.institucion },
+        institucion: {
+          idInstitucion: pasajero.institucion.idInstitucion,
+          institucion: pasajero.institucion.institucion,
+        },
       },
     };
 
     // Pagos cargados antes del plan de cuotas: no están asociados a un viaje
     if (pago.idViaje === null) {
       const sinCuotas: ReturnType<typeof aplicarPago>['cuotasCubiertas'] = [];
-      return { ...recibo, viaje: null, cuotasCubiertas: sinCuotas, estadoCuenta: null };
+      return {
+        ...recibo,
+        viaje: null,
+        cuotasCubiertas: sinCuotas,
+        estadoCuenta: null,
+      };
     }
 
     const viaje = await this.viajesRepository.findOne({
@@ -110,14 +125,22 @@ export class PagosService {
         idPasajero: pago.idPasajero,
         idViaje: pago.idViaje,
       })
-      .andWhere('(pago.fechaPago < :fecha OR (pago.fechaPago = :fecha AND pago.idPago < :idPago))', {
-        fecha: pago.fechaPago,
-        idPago: pago.idPago,
-      })
+      .andWhere(
+        '(pago.fechaPago < :fecha OR (pago.fechaPago = :fecha AND pago.idPago < :idPago))',
+        {
+          fecha: pago.fechaPago,
+          idPago: pago.idPago,
+        },
+      )
       .getRawOne<{ total: string }>();
 
     const { cuotasCubiertas, ...estadoCuenta } = aplicarPago(
-      cuotas.map(({ idCuota, numeroCuota, monto, fechaVencimiento }) => ({ idCuota, numeroCuota, monto, fechaVencimiento })),
+      cuotas.map(({ idCuota, numeroCuota, monto, fechaVencimiento }) => ({
+        idCuota,
+        numeroCuota,
+        monto,
+        fechaVencimiento,
+      })),
       fila?.total ?? '0.00',
       pago.montoAbonado,
     );
@@ -127,7 +150,10 @@ export class PagosService {
       viaje: viaje && {
         idViaje: viaje.idViaje,
         fechaSalida: viaje.fechaSalida,
-        programa: { idPrograma: viaje.programa.idPrograma, nombrePrograma: viaje.programa.nombrePrograma },
+        programa: {
+          idPrograma: viaje.programa.idPrograma,
+          nombrePrograma: viaje.programa.nombrePrograma,
+        },
       },
       cuotasCubiertas,
       estadoCuenta,
@@ -158,7 +184,9 @@ export class PagosService {
   private async getPasajero(idPasajero: number) {
     const pasajero = await this.pasajerosRepository.findOneBy({ idPasajero });
     if (!pasajero) {
-      throw new NotFoundException(`Pasajero con id ${idPasajero} no encontrado`);
+      throw new NotFoundException(
+        `Pasajero con id ${idPasajero} no encontrado`,
+      );
     }
 
     return pasajero;
@@ -166,9 +194,14 @@ export class PagosService {
 
   // El pago es de una inscripción: el pasajero tiene que estar en ese viaje
   private async validarInscripcion(idPasajero: number, idViaje: number) {
-    const inscripto = await this.viajesPasajerosRepository.existsBy({ idPasajero, idViaje });
+    const inscripto = await this.viajesPasajerosRepository.existsBy({
+      idPasajero,
+      idViaje,
+    });
     if (!inscripto) {
-      throw new BadRequestException(`El pasajero con id ${idPasajero} no está en el viaje ${idViaje}`);
+      throw new BadRequestException(
+        `El pasajero con id ${idPasajero} no está en el viaje ${idViaje}`,
+      );
     }
   }
 

@@ -8,4 +8,4 @@ import { CuotasViajeModule } from '../cuotas-viaje/cuotas-viaje.module';
   controllers: [DashboardController],
   providers: [DashboardService],
 })
-export class DashboardModule { }
+export class DashboardModule {}

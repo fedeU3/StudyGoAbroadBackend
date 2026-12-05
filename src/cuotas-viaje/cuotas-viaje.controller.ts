@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { CuotasViajeService } from './cuotas-viaje.service';
 import { CreateCuotaViajeDto } from './dto/create-cuota-viaje.dto';
 import { UpdateCuotaViajeDto } from './dto/update-cuota-viaje.dto';
@@ -10,15 +19,21 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller('viajes/:id')
 @Auth()
 export class CuotasViajeController {
-  constructor(private readonly cuotasService: CuotasViajeService) { }
+  constructor(private readonly cuotasService: CuotasViajeService) {}
 
   @Get('cuotas')
-  getPlan(@Param('id', ParseIntPipe) id: number, @Query() query: EstadoQueryDto) {
+  getPlan(
+    @Param('id', ParseIntPipe) id: number,
+    @Query() query: EstadoQueryDto,
+  ) {
     return this.cuotasService.getPlan(id, query.incluirBajas);
   }
 
   @Post('cuotas')
-  create(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateCuotaViajeDto) {
+  create(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateCuotaViajeDto,
+  ) {
     return this.cuotasService.create(id, dto);
   }
 
@@ -38,7 +53,10 @@ export class CuotasViajeController {
   }
 
   @Get('pasajeros/:idPasajero/estado-cuenta')
-  estadoCuenta(@Param('id', ParseIntPipe) id: number, @Param('idPasajero', ParseIntPipe) idPasajero: number) {
+  estadoCuenta(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('idPasajero', ParseIntPipe) idPasajero: number,
+  ) {
     return this.cuotasService.estadoCuenta(id, idPasajero);
   }
 }

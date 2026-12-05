@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { InstitucionesService } from './instituciones.service';
 import { CreateInstitucionDto } from './dto/create-institucion.dto';
 import { UpdateInstitucionDto } from './dto/update-institucion.dto';
@@ -9,7 +18,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller('instituciones')
 @Auth()
 export class InstitucionesController {
-  constructor(private readonly institucionesService: InstitucionesService) { }
+  constructor(private readonly institucionesService: InstitucionesService) {}
 
   @Get()
   getAll(@Query() query: InstitucionesQueryDto) {
@@ -22,7 +31,10 @@ export class InstitucionesController {
   }
 
   @Get(':id/pasajeros')
-  getPasajeros(@Param('id', ParseIntPipe) id: number, @Query() query: EstadoQueryDto) {
+  getPasajeros(
+    @Param('id', ParseIntPipe) id: number,
+    @Query() query: EstadoQueryDto,
+  ) {
     return this.institucionesService.getPasajeros(id, query.incluirBajas);
   }
 
@@ -33,7 +45,10 @@ export class InstitucionesController {
 
   // Tambien da de baja: { "estado": "B" }
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateInstitucionDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateInstitucionDto,
+  ) {
     return this.institucionesService.update(id, dto);
   }
 }

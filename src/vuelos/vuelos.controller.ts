@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { VuelosService } from './vuelos.service';
 import { CreateVueloDto } from './dto/create-vuelo.dto';
 import { UpdateVueloDto } from './dto/update-vuelo.dto';
@@ -8,7 +17,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller('vuelos')
 @Auth()
 export class VuelosController {
-  constructor(private readonly vuelosService: VuelosService) { }
+  constructor(private readonly vuelosService: VuelosService) {}
 
   @Get()
   getAll(@Query() query: VuelosQueryDto) {

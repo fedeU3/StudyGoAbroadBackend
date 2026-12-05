@@ -1,4 +1,10 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 
 import { AeropuertosEntity } from '../aeropuertos/aeropuertos.entity';
 
@@ -25,7 +31,10 @@ export class VuelosEntity {
   @Column('char', {
     name: 'NumeroVuelo',
     length: 9,
-    transformer: { to: (value: string) => value, from: (value: string) => value?.trim() },
+    transformer: {
+      to: (value: string) => value,
+      from: (value: string) => value?.trim(),
+    },
   })
   numeroVuelo: string;
 

@@ -10,9 +10,16 @@ import { PagosEntity } from '../pagos/pagos.entity';
 
 // MorosidadService se exporta: lo usan pasajeros, viajes y dashboard
 @Module({
-  imports: [TypeOrmModule.forFeature([CuotasViajeEntity, ViajesEntity, ViajesPasajerosEntity, PagosEntity])],
+  imports: [
+    TypeOrmModule.forFeature([
+      CuotasViajeEntity,
+      ViajesEntity,
+      ViajesPasajerosEntity,
+      PagosEntity,
+    ]),
+  ],
   controllers: [CuotasViajeController],
   providers: [CuotasViajeService, MorosidadService],
   exports: [CuotasViajeService, MorosidadService],
 })
-export class CuotasViajeModule { }
+export class CuotasViajeModule {}

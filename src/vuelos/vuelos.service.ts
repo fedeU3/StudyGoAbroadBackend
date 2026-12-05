@@ -1,5 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Between, FindOptionsWhere, ILike, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  Between,
+  FindOptionsWhere,
+  ILike,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { VuelosEntity } from './vuelos.entity';
 import { CreateVueloDto } from './dto/create-vuelo.dto';
@@ -12,7 +23,7 @@ export class VuelosService {
   constructor(
     @InjectRepository(VuelosEntity)
     private readonly vuelosRepository: Repository<VuelosEntity>,
-  ) { }
+  ) {}
 
   async getAll(query: VuelosQueryDto): Promise<Paginated<VuelosEntity>> {
     const filtros: FindOptionsWhere<VuelosEntity> = {};
@@ -23,15 +34,16 @@ export class VuelosService {
     } else if (query.hasta) {
       filtros.fecha = LessThanOrEqual(new Date(query.hasta));
     }
-    if (query.numeroVuelo) filtros.numeroVuelo = ILike(`%${query.numeroVuelo}%`);
+    if (query.numeroVuelo)
+      filtros.numeroVuelo = ILike(`%${query.numeroVuelo}%`);
     if (query.aerolinea) filtros.aerolinea = ILike(`%${query.aerolinea}%`);
 
     // El aeropuerto puede ser el de origen o el de destino (OR)
     const where = query.idAeropuerto
       ? [
-        { ...filtros, idAeropuertoOrigen: query.idAeropuerto },
-        { ...filtros, idAeropuertoDestino: query.idAeropuerto },
-      ]
+          { ...filtros, idAeropuertoOrigen: query.idAeropuerto },
+          { ...filtros, idAeropuertoDestino: query.idAeropuerto },
+        ]
       : filtros;
 
     const [items, total] = await this.vuelosRepository.findAndCount({
@@ -78,14 +90,19 @@ export class VuelosService {
     const { fecha, ...resto } = dto;
     const vuelo = this.vuelosRepository.merge(item, resto);
     if (fecha) vuelo.fecha = new Date(fecha);
-    this.validarAeropuertos(vuelo.idAeropuertoOrigen, vuelo.idAeropuertoDestino);
+    this.validarAeropuertos(
+      vuelo.idAeropuertoOrigen,
+      vuelo.idAeropuertoDestino,
+    );
 
     return this.vuelosRepository.save(vuelo);
   }
 
   private validarAeropuertos(origen: number, destino: number) {
     if (origen === destino) {
-      throw new BadRequestException('El aeropuerto de origen y el de destino deben ser distintos');
+      throw new BadRequestException(
+        'El aeropuerto de origen y el de destino deben ser distintos',
+      );
     }
   }
 }

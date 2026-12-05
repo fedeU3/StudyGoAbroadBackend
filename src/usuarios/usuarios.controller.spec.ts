@@ -6,7 +6,9 @@ import { UsuariosEntity } from './usuarios.entity';
 import { RolesEntity } from '../roles/roles.entity';
 
 // @nestjs/passport se publica como ESM y Jest no lo puede importar
-jest.mock('../auth/decorators/auth.decorator', () => ({ Auth: () => () => undefined }));
+jest.mock('../auth/decorators/auth.decorator', () => ({
+  Auth: () => () => undefined,
+}));
 
 describe('UsuariosController', () => {
   let usuariosController: UsuariosController;
@@ -17,7 +19,10 @@ describe('UsuariosController', () => {
       controllers: [UsuariosController],
       providers: [
         UsuariosService,
-        { provide: getRepositoryToken(UsuariosEntity), useValue: usuariosRepository },
+        {
+          provide: getRepositoryToken(UsuariosEntity),
+          useValue: usuariosRepository,
+        },
         { provide: getRepositoryToken(RolesEntity), useValue: {} },
       ],
     }).compile();
@@ -28,7 +33,13 @@ describe('UsuariosController', () => {
   describe('getAll', () => {
     it('should return all usuarios without password or token', async () => {
       usuariosRepository.find.mockResolvedValue([
-        { idUsuario: 1, usuario: 'coni', password: 'hash', token: 'jwt', rol: { idRol: 2, rol: 'EDITOR' } },
+        {
+          idUsuario: 1,
+          usuario: 'coni',
+          password: 'hash',
+          token: 'jwt',
+          rol: { idRol: 2, rol: 'EDITOR' },
+        },
       ]);
 
       await expect(usuariosController.getAll()).resolves.toEqual([

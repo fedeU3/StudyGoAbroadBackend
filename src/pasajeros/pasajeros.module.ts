@@ -11,4 +11,4 @@ import { CuotasViajeModule } from '../cuotas-viaje/cuotas-viaje.module';
   providers: [PasajerosService],
   exports: [PasajerosService],
 })
-export class PasajerosModule { }
+export class PasajerosModule {}

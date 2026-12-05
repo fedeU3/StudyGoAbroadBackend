@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { PagosService } from './pagos.service';
 import { CreatePagoDto } from './dto/create-pago.dto';
 import { UpdatePagoDto } from './dto/update-pago.dto';
@@ -7,7 +15,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller()
 @Auth()
 export class PagosController {
-  constructor(private readonly pagosService: PagosService) { }
+  constructor(private readonly pagosService: PagosService) {}
 
   @Get('pasajeros/:id/pagos')
   getByPasajero(@Param('id', ParseIntPipe) id: number) {

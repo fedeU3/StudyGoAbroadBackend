@@ -11,7 +11,7 @@ export class DashboardService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly morosidadService: MorosidadService,
-  ) { }
+  ) {}
 
   // Todos los indicadores en una sola consulta
   async getResumen() {
@@ -41,8 +41,14 @@ export class DashboardService {
       proximosViajes: fila.proximosViajes,
       proximosVuelos: fila.proximosVuelos,
       pagos: {
-        mesActual: { cantidad: fila.pagosMesCantidad, monto: fila.pagosMesMonto },
-        total: { cantidad: fila.pagosTotalCantidad, monto: fila.pagosTotalMonto },
+        mesActual: {
+          cantidad: fila.pagosMesCantidad,
+          monto: fila.pagosMesMonto,
+        },
+        total: {
+          cantidad: fila.pagosTotalCantidad,
+          monto: fila.pagosTotalMonto,
+        },
       },
       pasaportesPorVencer: fila.pasaportesPorVencer,
       // morosidad: pasajeros activos con 1 a 3 cuotas vencidas sin pagar (amarillo) o más de 3 (rojo)
@@ -58,7 +64,11 @@ export class DashboardService {
     const pendientes = (await this.morosidadService.saldosPasajerosActivos())
       .filter((saldo) => aCentavos(saldo.saldo) > 0)
       .filter((saldo) => idViaje === undefined || saldo.idViaje === idViaje)
-      .filter((saldo) => alertaMorosidad === undefined || saldo.alertaMorosidad === alertaMorosidad)
+      .filter(
+        (saldo) =>
+          alertaMorosidad === undefined ||
+          saldo.alertaMorosidad === alertaMorosidad,
+      )
       .sort(
         (a, b) =>
           aCentavos(b.saldoVencido) - aCentavos(a.saldoVencido) ||
@@ -68,7 +78,9 @@ export class DashboardService {
       );
 
     const sumar = (campo: 'saldo' | 'saldoVencido') =>
-      deCentavos(pendientes.reduce((suma, saldo) => suma + aCentavos(saldo[campo]), 0));
+      deCentavos(
+        pendientes.reduce((suma, saldo) => suma + aCentavos(saldo[campo]), 0),
+      );
 
     return {
       items: pendientes.slice((page - 1) * limit, page * limit),

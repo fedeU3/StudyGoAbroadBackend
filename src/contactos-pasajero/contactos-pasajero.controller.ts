@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ContactosPasajeroService } from './contactos-pasajero.service';
 import { CreateContactoPasajeroDto } from './dto/create-contacto-pasajero.dto';
 import { UpdateContactoPasajeroDto } from './dto/update-contacto-pasajero.dto';
@@ -9,15 +18,21 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller('pasajeros/:id/contactos')
 @Auth()
 export class ContactosPasajeroController {
-  constructor(private readonly contactosService: ContactosPasajeroService) { }
+  constructor(private readonly contactosService: ContactosPasajeroService) {}
 
   @Get()
-  getByPasajero(@Param('id', ParseIntPipe) id: number, @Query() query: EstadoQueryDto) {
+  getByPasajero(
+    @Param('id', ParseIntPipe) id: number,
+    @Query() query: EstadoQueryDto,
+  ) {
     return this.contactosService.getByPasajero(id, query.incluirBajas);
   }
 
   @Post()
-  create(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateContactoPasajeroDto) {
+  create(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateContactoPasajeroDto,
+  ) {
     return this.contactosService.create(id, dto);
   }
 

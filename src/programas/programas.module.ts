@@ -10,4 +10,4 @@ import { ProgramasEntity } from './programas.entity';
   providers: [ProgramasService],
   exports: [ProgramasService],
 })
-export class ProgramasModule { }
+export class ProgramasModule {}

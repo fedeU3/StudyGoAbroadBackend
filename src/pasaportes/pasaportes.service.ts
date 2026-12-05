@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PasaportesEntity } from './pasaportes.entity';
@@ -15,12 +19,14 @@ export class PasaportesService {
     @InjectRepository(PasajerosEntity)
     private readonly pasajerosRepository: Repository<PasajerosEntity>,
     private readonly dataSource: DataSource,
-  ) { }
+  ) {}
 
   async getByPasajero(idPasajero: number) {
     const pasajero = await this.getPasajero(idPasajero);
     if (!pasajero.idPasaporte) {
-      throw new NotFoundException(`El pasajero ${idPasajero} no tiene pasaporte`);
+      throw new NotFoundException(
+        `El pasajero ${idPasajero} no tiene pasaporte`,
+      );
     }
 
     return this.pasaportesRepository.findOne({
@@ -41,9 +47,17 @@ export class PasaportesService {
       );
 
       if (pasajero.idPasaporte) {
-        await manager.update(PasaportesEntity, { idPasaporte: pasajero.idPasaporte }, { estado: 'B' });
+        await manager.update(
+          PasaportesEntity,
+          { idPasaporte: pasajero.idPasaporte },
+          { estado: 'B' },
+        );
       }
-      await manager.update(PasajerosEntity, { idPasajero }, { idPasaporte: pasaporte.idPasaporte });
+      await manager.update(
+        PasajerosEntity,
+        { idPasajero },
+        { idPasaporte: pasaporte.idPasaporte },
+      );
 
       return pasaporte;
     });
@@ -81,17 +95,21 @@ export class PasaportesService {
       .orderBy('pasaporte.fechaVencimiento', 'ASC')
       .getMany();
 
-    return pasajeros.map(({ pasaporte, idPasajero, nombres, apellido, dni }) => ({
-      ...pasaporte,
-      vencido: pasaporte!.fechaVencimiento < hoy(),
-      pasajero: { idPasajero, nombres, apellido, dni },
-    }));
+    return pasajeros.map(
+      ({ pasaporte, idPasajero, nombres, apellido, dni }) => ({
+        ...pasaporte,
+        vencido: pasaporte!.fechaVencimiento < hoy(),
+        pasajero: { idPasajero, nombres, apellido, dni },
+      }),
+    );
   }
 
   private async getPasajero(idPasajero: number) {
     const pasajero = await this.pasajerosRepository.findOneBy({ idPasajero });
     if (!pasajero) {
-      throw new NotFoundException(`Pasajero con id ${idPasajero} no encontrado`);
+      throw new NotFoundException(
+        `Pasajero con id ${idPasajero} no encontrado`,
+      );
     }
 
     return pasajero;
@@ -99,7 +117,9 @@ export class PasaportesService {
 
   private validarFechas(emision: string, vencimiento: string) {
     if (vencimiento <= emision) {
-      throw new BadRequestException('fechaVencimiento debe ser posterior a fechaEmision');
+      throw new BadRequestException(
+        'fechaVencimiento debe ser posterior a fechaEmision',
+      );
     }
   }
 }

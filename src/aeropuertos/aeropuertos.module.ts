@@ -10,4 +10,4 @@ import { AeropuertosEntity } from './aeropuertos.entity';
   providers: [AeropuertosService],
   exports: [AeropuertosService],
 })
-export class AeropuertosModule { }
+export class AeropuertosModule {}

@@ -8,9 +8,11 @@ export class TiposProgramasService {
   constructor(
     @InjectRepository(TiposProgramasEntity)
     private readonly tiposProgramasRepository: Repository<TiposProgramasEntity>,
-  ) { }
+  ) {}
 
   getAll() {
-    return this.tiposProgramasRepository.find({ order: { tipoPrograma: 'ASC' } });
+    return this.tiposProgramasRepository.find({
+      order: { tipoPrograma: 'ASC' },
+    });
   }
 }

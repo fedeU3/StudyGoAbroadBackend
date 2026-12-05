@@ -11,7 +11,7 @@ export class ProgramasService {
   constructor(
     @InjectRepository(ProgramasEntity)
     private readonly programasRepository: Repository<ProgramasEntity>,
-  ) { }
+  ) {}
 
   getAll(query: ProgramasQueryDto) {
     const where: FindOptionsWhere<ProgramasEntity> = {};
@@ -50,6 +50,8 @@ export class ProgramasService {
       throw new NotFoundException(`Programa con id ${id} no encontrado`);
     }
 
-    return this.programasRepository.save(this.programasRepository.merge(item, dto));
+    return this.programasRepository.save(
+      this.programasRepository.merge(item, dto),
+    );
   }
 }

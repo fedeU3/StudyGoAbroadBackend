@@ -1,5 +1,15 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { FindOptionsSelect, FindOptionsWhere, ILike, In, Repository } from 'typeorm';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  FindOptionsSelect,
+  FindOptionsWhere,
+  ILike,
+  In,
+  Repository,
+} from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PasajerosEntity } from './pasajeros.entity';
 import { CreatePasajeroDto } from './dto/create-pasajero.dto';
@@ -21,7 +31,13 @@ import {
   saldoCuota,
   saldosPorInscripcion,
 } from '../cuotas-viaje/morosidad';
-import { CAMPOS_CONTACTO, CAMPOS_PASAJERO, ESTADOS_INFO, EstadoInfo, completitud } from './completitud';
+import {
+  CAMPOS_CONTACTO,
+  CAMPOS_PASAJERO,
+  ESTADOS_INFO,
+  EstadoInfo,
+  completitud,
+} from './completitud';
 
 // Máximo de pasajeros para el listado de impresión (?todos=true)
 export const TOPE_IMPRESION = 1000;
@@ -93,13 +109,17 @@ export class PasajerosService {
     @InjectRepository(PasajerosEntity)
     private readonly pasajerosRepository: Repository<PasajerosEntity>,
     private readonly morosidadService: MorosidadService,
-  ) { }
+  ) {}
 
-  async getAll(
-    query: PasajerosQueryDto,
-  ): Promise<Paginated<PasajeroListado> & { totalMes?: { esperado: string; cobrado: string; pendiente: string } }> {
+  async getAll(query: PasajerosQueryDto): Promise<
+    Paginated<PasajeroListado> & {
+      totalMes?: { esperado: string; cobrado: string; pendiente: string };
+    }
+  > {
     if (query.soloPendientes && !query.mesVencimiento) {
-      throw new BadRequestException('soloPendientes se usa junto con mesVencimiento');
+      throw new BadRequestException(
+        'soloPendientes se usa junto con mesVencimiento',
+      );
     }
 
     const filtros: FindOptionsWhere<PasajerosEntity> = {};
@@ -110,13 +130,15 @@ export class PasajerosService {
     // Con busqueda, cada campo es una alternativa (OR) que conserva los filtros
     const where = query.search
       ? (['apellido', 'nombres', 'dni', 'email'] as const).map((campo) => ({
-        ...filtros,
-        [campo]: ILike(`%${query.search}%`),
-      }))
+          ...filtros,
+          [campo]: ILike(`%${query.search}%`),
+        }))
       : filtros;
 
     // Para imprimir se traen todos de una vez, hasta un tope
-    const { page, limit } = query.todos ? { page: 1, limit: TOPE_IMPRESION } : query;
+    const { page, limit } = query.todos
+      ? { page: 1, limit: TOPE_IMPRESION }
+      : query;
 
     const fecha = hoy();
     const mes = query.mesVencimiento;
@@ -137,7 +159,9 @@ export class PasajerosService {
         take: limit,
       });
       this.validarTopeImpresion(query, total);
-      cuotas = await this.cuotasDe(items.map((pasajero) => pasajero.idPasajero));
+      cuotas = await this.cuotasDe(
+        items.map((pasajero) => pasajero.idPasajero),
+      );
     } else {
       // La morosidad, los vencimientos y la completitud se calculan, así que estos filtros se aplican
       // sobre todos los pasajeros que pasan los demás filtros y recién después se pagina:
@@ -147,19 +171,26 @@ export class PasajerosService {
         where,
         order: { apellido: 'ASC', nombres: 'ASC' },
       });
-      cuotas = await this.cuotasDe(candidatos.map((pasajero) => pasajero.idPasajero));
+      cuotas = await this.cuotasDe(
+        candidatos.map((pasajero) => pasajero.idPasajero),
+      );
       const meses = morosidadPorPasajero(cuotas, fecha);
 
       idsFiltrados = candidatos.map((pasajero) => pasajero.idPasajero);
       if (query.alertaMorosidad?.length) {
         const alertas = query.alertaMorosidad;
-        idsFiltrados = idsFiltrados.filter((id) => alertas.includes(alertaDe(meses.get(id) ?? 0)));
+        idsFiltrados = idsFiltrados.filter((id) =>
+          alertas.includes(alertaDe(meses.get(id) ?? 0)),
+        );
       }
       if (mes) {
         const conCuotaEnElMes = new Set(
           cuotas
             .filter((cuota) => cuota.fechaVencimiento.startsWith(mes))
-            .filter((cuota) => !query.soloPendientes || estadoCuota(cuota, fecha) !== 'PAGADA')
+            .filter(
+              (cuota) =>
+                !query.soloPendientes || estadoCuota(cuota, fecha) !== 'PAGADA',
+            )
             .map((cuota) => cuota.idPasajero),
         );
         idsFiltrados = idsFiltrados.filter((id) => conCuotaEnElMes.has(id));
@@ -178,27 +209,40 @@ export class PasajerosService {
       const pagina = idsFiltrados.slice((page - 1) * limit, page * limit);
       const encontrados = pagina.length
         ? await this.pasajerosRepository.find({
-          select: LISTADO_SELECT,
-          relations: { institucion: true },
-          where: { idPasajero: In(pagina) },
-        })
+            select: LISTADO_SELECT,
+            relations: { institucion: true },
+            where: { idPasajero: In(pagina) },
+          })
         : [];
-      const porId = new Map(encontrados.map((pasajero) => [pasajero.idPasajero, pasajero]));
-      items = pagina.map((id) => porId.get(id)).filter((pasajero) => pasajero !== undefined);
+      const porId = new Map(
+        encontrados.map((pasajero) => [pasajero.idPasajero, pasajero]),
+      );
+      items = pagina
+        .map((id) => porId.get(id))
+        .filter((pasajero) => pasajero !== undefined);
     }
 
     const meses = morosidadPorPasajero(cuotas, fecha);
-    completitudes ??= await this.completitudDe(items.map((pasajero) => pasajero.idPasajero));
+    completitudes ??= await this.completitudDe(
+      items.map((pasajero) => pasajero.idPasajero),
+    );
     const listado: PasajeroListado[] = items.map((pasajero) => ({
       ...pasajero,
-      ...(completitudes.get(pasajero.idPasajero) ?? { estadoInfo: 'INCOMPLETA', camposFaltantes: [] }),
+      ...(completitudes.get(pasajero.idPasajero) ?? {
+        estadoInfo: 'INCOMPLETA',
+        camposFaltantes: [],
+      }),
       ...resumenMorosidad(meses.get(pasajero.idPasajero) ?? 0),
       ...(mes
         ? {
-          pagosDelMes: cuotas
-            .filter((cuota) => cuota.idPasajero === pasajero.idPasajero && cuota.fechaVencimiento.startsWith(mes))
-            .map((cuota) => cuotaDelMes(cuota, fecha)),
-        }
+            pagosDelMes: cuotas
+              .filter(
+                (cuota) =>
+                  cuota.idPasajero === pasajero.idPasajero &&
+                  cuota.fechaVencimiento.startsWith(mes),
+              )
+              .map((cuota) => cuotaDelMes(cuota, fecha)),
+          }
         : {}),
     }));
 
@@ -207,18 +251,34 @@ export class PasajerosService {
 
     // Totales del mes de todos los pasajeros filtrados, no solo de la página
     const incluidos = new Set(idsFiltrados);
-    const delMes = cuotas.filter((cuota) => incluidos.has(cuota.idPasajero) && cuota.fechaVencimiento.startsWith(mes));
-    const esperado = delMes.reduce((suma, cuota) => suma + aCentavos(cuota.monto), 0);
-    const cobrado = delMes.reduce((suma, cuota) => suma + aCentavos(cuota.aplicado), 0);
+    const delMes = cuotas.filter(
+      (cuota) =>
+        incluidos.has(cuota.idPasajero) &&
+        cuota.fechaVencimiento.startsWith(mes),
+    );
+    const esperado = delMes.reduce(
+      (suma, cuota) => suma + aCentavos(cuota.monto),
+      0,
+    );
+    const cobrado = delMes.reduce(
+      (suma, cuota) => suma + aCentavos(cuota.aplicado),
+      0,
+    );
 
     return {
       ...respuesta,
-      totalMes: { esperado: deCentavos(esperado), cobrado: deCentavos(cobrado), pendiente: deCentavos(esperado - cobrado) },
+      totalMes: {
+        esperado: deCentavos(esperado),
+        cobrado: deCentavos(cobrado),
+        pendiente: deCentavos(esperado - cobrado),
+      },
     };
   }
 
   private cuotasDe(idsPasajeros: number[]) {
-    return idsPasajeros.length ? this.morosidadService.cuotasAplicadas({ idsPasajeros }) : Promise.resolve([]);
+    return idsPasajeros.length
+      ? this.morosidadService.cuotasAplicadas({ idsPasajeros })
+      : Promise.resolve([]);
   }
 
   // Mejor un error claro que un listado impreso cortado sin aviso
@@ -231,10 +291,16 @@ export class PasajerosService {
   }
 
   // estadoInfo pedido en la query, con soloIncompletos aplicado. undefined = sin filtro.
-  private estadosInfoPedidos(query: PasajerosQueryDto): EstadoInfo[] | undefined {
-    let estados = query.estadoInfo?.length ? (query.estadoInfo as EstadoInfo[]) : undefined;
+  private estadosInfoPedidos(
+    query: PasajerosQueryDto,
+  ): EstadoInfo[] | undefined {
+    let estados = query.estadoInfo?.length
+      ? (query.estadoInfo as EstadoInfo[])
+      : undefined;
     if (query.soloIncompletos) {
-      estados = (estados ?? [...ESTADOS_INFO]).filter((estado) => estado !== 'COMPLETA');
+      estados = (estados ?? [...ESTADOS_INFO]).filter(
+        (estado) => estado !== 'COMPLETA',
+      );
     }
     return estados;
   }
@@ -250,7 +316,9 @@ export class PasajerosService {
       where: { idPasajero: In(ids) },
     });
 
-    return new Map(pasajeros.map((pasajero) => [pasajero.idPasajero, completitud(pasajero)]));
+    return new Map(
+      pasajeros.map((pasajero) => [pasajero.idPasajero, completitud(pasajero)]),
+    );
   }
 
   // Pasajeros de una institucion, sin alergia ni dieta
@@ -297,8 +365,12 @@ export class PasajerosService {
 
     // Estado de cuenta de cada viaje y morosidad (la peor), con una sola consulta
     const fecha = hoy();
-    const cuotas = await this.morosidadService.cuotasAplicadas({ idsPasajeros: [id] });
-    const morosidad = resumenMorosidad(morosidadPorPasajero(cuotas, fecha).get(id) ?? 0);
+    const cuotas = await this.morosidadService.cuotasAplicadas({
+      idsPasajeros: [id],
+    });
+    const morosidad = resumenMorosidad(
+      morosidadPorPasajero(cuotas, fecha).get(id) ?? 0,
+    );
     const estadoCuenta = {
       moneda: MONEDA,
       inscripciones: saldosPorInscripcion(cuotas, fecha),
@@ -331,7 +403,9 @@ export class PasajerosService {
 
     if (dto.fechaNacimiento) this.validarFechaNacimiento(dto.fechaNacimiento);
 
-    return this.pasajerosRepository.save(this.pasajerosRepository.merge(item, dto));
+    return this.pasajerosRepository.save(
+      this.pasajerosRepository.merge(item, dto),
+    );
   }
 
   private validarFechaNacimiento(fecha: string) {

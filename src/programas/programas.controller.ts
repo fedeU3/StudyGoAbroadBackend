@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ProgramasService } from './programas.service';
 import { CreateProgramaDto } from './dto/create-programa.dto';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
@@ -9,7 +18,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller('programas')
 @Auth()
 export class ProgramasController {
-  constructor(private readonly programasService: ProgramasService) { }
+  constructor(private readonly programasService: ProgramasService) {}
 
   @Get()
   getAll(@Query() query: ProgramasQueryDto) {
@@ -28,7 +37,10 @@ export class ProgramasController {
 
   // Tambien da de baja: { "estado": "B" }
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateProgramaDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateProgramaDto,
+  ) {
     return this.programasService.update(id, dto);
   }
 }

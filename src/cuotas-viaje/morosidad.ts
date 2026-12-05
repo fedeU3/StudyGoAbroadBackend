@@ -42,7 +42,10 @@ export function deCentavos(centavos: number): string {
 }
 
 // Una cuota vence el día de su vencimiento: recién al día siguiente se adeuda
-export function estadoCuota(cuota: Pick<CuotaAplicada, 'monto' | 'aplicado' | 'fechaVencimiento'>, hoy: string): EstadoCuota {
+export function estadoCuota(
+  cuota: Pick<CuotaAplicada, 'monto' | 'aplicado' | 'fechaVencimiento'>,
+  hoy: string,
+): EstadoCuota {
   const monto = aCentavos(cuota.monto);
   const aplicado = aCentavos(cuota.aplicado);
   if (aplicado >= monto) return 'PAGADA';
@@ -50,12 +53,17 @@ export function estadoCuota(cuota: Pick<CuotaAplicada, 'monto' | 'aplicado' | 'f
   return aplicado > 0 ? 'PARCIAL' : 'PENDIENTE';
 }
 
-export function saldoCuota(cuota: Pick<CuotaAplicada, 'monto' | 'aplicado'>): string {
+export function saldoCuota(
+  cuota: Pick<CuotaAplicada, 'monto' | 'aplicado'>,
+): string {
   return deCentavos(aCentavos(cuota.monto) - aCentavos(cuota.aplicado));
 }
 
 // Cuotas vencidas a la fecha que el total abonado no llega a cubrir
-export function mesesAdeudados(cuotas: Pick<CuotaAplicada, 'monto' | 'aplicado' | 'fechaVencimiento'>[], hoy: string): number {
+export function mesesAdeudados(
+  cuotas: Pick<CuotaAplicada, 'monto' | 'aplicado' | 'fechaVencimiento'>[],
+  hoy: string,
+): number {
   return cuotas.filter((cuota) => estadoCuota(cuota, hoy) === 'VENCIDA').length;
 }
 
@@ -94,7 +102,10 @@ export interface SaldoInscripcion {
 // Regla del saldo pendiente: total del plan de cuotas activas del viaje menos lo abonado.
 // Como los pagos se aplican en cascada por vencimiento, pagar de más un mes cubre las cuotas siguientes.
 // saldoVencido es la parte del saldo que corresponde a cuotas ya vencidas.
-export function saldosPorInscripcion(cuotas: CuotaAplicada[], hoy: string): SaldoInscripcion[] {
+export function saldosPorInscripcion(
+  cuotas: CuotaAplicada[],
+  hoy: string,
+): SaldoInscripcion[] {
   const porInscripcion = new Map<string, CuotaAplicada[]>();
   for (const cuota of cuotas) {
     const clave = `${cuota.idPasajero}-${cuota.idViaje}`;
@@ -103,13 +114,24 @@ export function saldosPorInscripcion(cuotas: CuotaAplicada[], hoy: string): Sald
 
   return [...porInscripcion.values()].map((cuotasInscripcion) => {
     const { idPasajero, idViaje, nombrePrograma } = cuotasInscripcion[0];
-    const sumar = (lista: CuotaAplicada[], valor: (cuota: CuotaAplicada) => number) =>
-      lista.reduce((suma, cuota) => suma + valor(cuota), 0);
+    const sumar = (
+      lista: CuotaAplicada[],
+      valor: (cuota: CuotaAplicada) => number,
+    ) => lista.reduce((suma, cuota) => suma + valor(cuota), 0);
 
-    const totalPlan = sumar(cuotasInscripcion, (cuota) => aCentavos(cuota.monto));
-    const totalAbonado = sumar(cuotasInscripcion, (cuota) => aCentavos(cuota.aplicado));
-    const vencidas = cuotasInscripcion.filter((cuota) => estadoCuota(cuota, hoy) === 'VENCIDA');
-    const saldoVencido = sumar(vencidas, (cuota) => aCentavos(cuota.monto) - aCentavos(cuota.aplicado));
+    const totalPlan = sumar(cuotasInscripcion, (cuota) =>
+      aCentavos(cuota.monto),
+    );
+    const totalAbonado = sumar(cuotasInscripcion, (cuota) =>
+      aCentavos(cuota.aplicado),
+    );
+    const vencidas = cuotasInscripcion.filter(
+      (cuota) => estadoCuota(cuota, hoy) === 'VENCIDA',
+    );
+    const saldoVencido = sumar(
+      vencidas,
+      (cuota) => aCentavos(cuota.monto) - aCentavos(cuota.aplicado),
+    );
 
     return {
       idPasajero,
@@ -131,7 +153,10 @@ export function resumenMorosidad(meses = 0) {
 
 // Vencimientos mensuales a partir de una fecha. Si el mes no tiene ese día
 // (por ejemplo, 31), se usa el último día del mes.
-export function vencimientoMensual(primerVencimiento: string, mesesDespues: number): string {
+export function vencimientoMensual(
+  primerVencimiento: string,
+  mesesDespues: number,
+): string {
   const [anio, mes, dia] = primerVencimiento.split('-').map(Number);
   const indice = mes - 1 + mesesDespues;
   const anioFinal = anio + Math.floor(indice / 12);
@@ -143,7 +168,11 @@ export function vencimientoMensual(primerVencimiento: string, mesesDespues: numb
 
 // Reparte lo que queda después de la primera cuota en partes iguales.
 // Los centavos que sobran van a la última cuota para que el total cierre exacto.
-export function montosDelPlan(montoTotal: string, montoPrimeraCuota: string, cantidadCuotas: number): string[] {
+export function montosDelPlan(
+  montoTotal: string,
+  montoPrimeraCuota: string,
+  cantidadCuotas: number,
+): string[] {
   const primera = aCentavos(montoPrimeraCuota);
   if (cantidadCuotas === 1) return [deCentavos(primera)];
 

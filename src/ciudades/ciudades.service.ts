@@ -8,7 +8,7 @@ export class CiudadesService {
   constructor(
     @InjectRepository(CiudadesEntity)
     private readonly ciudadesRepository: Repository<CiudadesEntity>,
-  ) { }
+  ) {}
 
   getAll() {
     return this.ciudadesRepository.find({ order: { ciudad: 'ASC' } });

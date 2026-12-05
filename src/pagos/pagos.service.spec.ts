@@ -25,7 +25,12 @@ describe('PagosService', () => {
   const viajesRepository = { findOne: jest.fn() };
   const cuotasRepository = { find: jest.fn() };
 
-  const dto: CreatePagoDto = { idViaje: 1, idMedioDePago: 2, montoAbonado: '1500.00', fechaPago: '2026-11-05T10:00:00' };
+  const dto: CreatePagoDto = {
+    idViaje: 1,
+    idMedioDePago: 2,
+    montoAbonado: '1500.00',
+    fechaPago: '2026-11-05T10:00:00',
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -35,10 +40,22 @@ describe('PagosService', () => {
       providers: [
         PagosService,
         { provide: getRepositoryToken(PagosEntity), useValue: pagosRepository },
-        { provide: getRepositoryToken(PasajerosEntity), useValue: pasajerosRepository },
-        { provide: getRepositoryToken(ViajesPasajerosEntity), useValue: viajesPasajerosRepository },
-        { provide: getRepositoryToken(ViajesEntity), useValue: viajesRepository },
-        { provide: getRepositoryToken(CuotasViajeEntity), useValue: cuotasRepository },
+        {
+          provide: getRepositoryToken(PasajerosEntity),
+          useValue: pasajerosRepository,
+        },
+        {
+          provide: getRepositoryToken(ViajesPasajerosEntity),
+          useValue: viajesPasajerosRepository,
+        },
+        {
+          provide: getRepositoryToken(ViajesEntity),
+          useValue: viajesRepository,
+        },
+        {
+          provide: getRepositoryToken(CuotasViajeEntity),
+          useValue: cuotasRepository,
+        },
       ],
     }).compile();
 
@@ -51,8 +68,16 @@ describe('PagosService', () => {
 
       const pago = await service.create(144, dto);
 
-      expect(viajesPasajerosRepository.existsBy).toHaveBeenCalledWith({ idPasajero: 144, idViaje: 1 });
-      expect(pago).toMatchObject({ idPasajero: 144, idViaje: 1, idMedioDePago: 2, montoAbonado: '1500.00' });
+      expect(viajesPasajerosRepository.existsBy).toHaveBeenCalledWith({
+        idPasajero: 144,
+        idViaje: 1,
+      });
+      expect(pago).toMatchObject({
+        idPasajero: 144,
+        idViaje: 1,
+        idMedioDePago: 2,
+        montoAbonado: '1500.00',
+      });
     });
 
     it('rechaza un viaje en el que el pasajero no está', async () => {
@@ -67,7 +92,9 @@ describe('PagosService', () => {
     it('rechaza una fecha futura', async () => {
       viajesPasajerosRepository.existsBy.mockResolvedValue(true);
 
-      await expect(service.create(144, { ...dto, fechaPago: '2999-01-01T00:00:00' })).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create(144, { ...dto, fechaPago: '2999-01-01T00:00:00' }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('devuelve 404 si el pasajero no existe', async () => {
@@ -122,9 +149,27 @@ describe('PagosService', () => {
         programa: { idPrograma: 4, nombrePrograma: 'Study and Travel Miami' },
       });
       cuotasRepository.find.mockResolvedValue([
-        { idCuota: 1, numeroCuota: 1, monto: '1500.00', fechaVencimiento: '2026-04-10', estado: 'A' },
-        { idCuota: 2, numeroCuota: 2, monto: '500.00', fechaVencimiento: '2026-05-10', estado: 'A' },
-        { idCuota: 3, numeroCuota: 3, monto: '500.00', fechaVencimiento: '2026-06-10', estado: 'A' },
+        {
+          idCuota: 1,
+          numeroCuota: 1,
+          monto: '1500.00',
+          fechaVencimiento: '2026-04-10',
+          estado: 'A',
+        },
+        {
+          idCuota: 2,
+          numeroCuota: 2,
+          monto: '500.00',
+          fechaVencimiento: '2026-05-10',
+          estado: 'A',
+        },
+        {
+          idCuota: 3,
+          numeroCuota: 3,
+          monto: '500.00',
+          fechaVencimiento: '2026-06-10',
+          estado: 'A',
+        },
       ]);
       const builder = mockAbonadoAntes('1700.00');
 
@@ -135,20 +180,41 @@ describe('PagosService', () => {
         montoAbonado: '800.00',
         moneda: 'GBP',
         medioDePago: { medioDePago: 'Transferencia' },
-        pasajero: { apellido: 'Scarso Lestard', dni: '52880020', institucion: { institucion: 'Colegio Nacional' } },
-        viaje: { idViaje: 1, programa: { nombrePrograma: 'Study and Travel Miami' } },
-        estadoCuenta: { totalPlan: '2500.00', totalAbonado: '2500.00', saldo: '0.00' },
+        pasajero: {
+          apellido: 'Scarso Lestard',
+          dni: '52880020',
+          institucion: { institucion: 'Colegio Nacional' },
+        },
+        viaje: {
+          idViaje: 1,
+          programa: { nombrePrograma: 'Study and Travel Miami' },
+        },
+        estadoCuenta: {
+          totalPlan: '2500.00',
+          totalAbonado: '2500.00',
+          saldo: '0.00',
+        },
       });
-      expect(recibo.cuotasCubiertas.map(({ numeroCuota, aplicado }) => [numeroCuota, aplicado])).toEqual([
+      expect(
+        recibo.cuotasCubiertas.map(({ numeroCuota, aplicado }) => [
+          numeroCuota,
+          aplicado,
+        ]),
+      ).toEqual([
         [2, '300.00'],
         [3, '500.00'],
       ]);
       // Solo cuentan los pagos anteriores a este
-      expect(builder.andWhere).toHaveBeenCalledWith(expect.stringContaining('pago.fechaPago <'), {
-        fecha: pago().fechaPago,
-        idPago: 80,
-      });
-      expect(cuotasRepository.find).toHaveBeenCalledWith(expect.objectContaining({ where: { idViaje: 1, estado: 'A' } }));
+      expect(builder.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('pago.fechaPago <'),
+        {
+          fecha: pago().fechaPago,
+          idPago: 80,
+        },
+      );
+      expect(cuotasRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { idViaje: 1, estado: 'A' } }),
+      );
     });
 
     it('un pago sin viaje (anterior al plan de cuotas) sale sin cuotas ni saldo', async () => {
@@ -156,20 +222,32 @@ describe('PagosService', () => {
 
       const recibo = await service.getRecibo(80);
 
-      expect(recibo).toMatchObject({ numeroRecibo: 80, viaje: null, cuotasCubiertas: [], estadoCuenta: null });
+      expect(recibo).toMatchObject({
+        numeroRecibo: 80,
+        viaje: null,
+        cuotasCubiertas: [],
+        estadoCuenta: null,
+      });
       expect(cuotasRepository.find).not.toHaveBeenCalled();
     });
 
     it('devuelve 404 si el pago no existe', async () => {
       pagosRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.getRecibo(999)).rejects.toThrow(new NotFoundException('Pago con id 999 no encontrado'));
+      await expect(service.getRecibo(999)).rejects.toThrow(
+        new NotFoundException('Pago con id 999 no encontrado'),
+      );
     });
   });
 
   describe('update', () => {
     it('asigna el viaje a un pago viejo validando la inscripción', async () => {
-      pagosRepository.findOneBy.mockResolvedValue({ idPago: 5, idPasajero: 144, idViaje: null, montoAbonado: '100.00' });
+      pagosRepository.findOneBy.mockResolvedValue({
+        idPago: 5,
+        idPasajero: 144,
+        idViaje: null,
+        montoAbonado: '100.00',
+      });
       viajesPasajerosRepository.existsBy.mockResolvedValue(true);
 
       const pago = await service.update(5, { idViaje: 1 });
