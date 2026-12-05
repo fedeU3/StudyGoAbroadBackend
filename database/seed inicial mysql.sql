@@ -118,6 +118,10 @@ CREATE TABLE Institucion(
     IdProvincia      INT             NOT NULL,
     IdPais           INT             NOT NULL,
     Institucion      VARCHAR(100)    NOT NULL,
+    PersonaContacto  VARCHAR(100),
+    Direccion        VARCHAR(150),
+    Email            VARCHAR(120),
+    Telefono         VARCHAR(30),
     Estado           CHAR(1)         NOT NULL,
     PRIMARY KEY (IdInstitucion)
 )ENGINE=INNODB
