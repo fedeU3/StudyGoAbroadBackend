@@ -1,0 +1,101 @@
+# CI/CD del backend con dos ambientes en Fly.io:
+#   development -> app studygoabroad-backend-dev (fly.development.toml), desarrollo y testeo
+#   main        -> app studygoabroad-backend     (fly.toml), produccion
+# Los PR a cualquiera de las dos ramas pasan por los chequeos antes del merge.
+# El push (o sea, el merge) a una de las dos ramas vuelve a chequear y despliega.
+name: CI/CD
+
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+    branches: [development, main]
+
+# Solo lectura por defecto para el token automatico del workflow
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  # En un PR, un push nuevo cancela el run anterior. En development y main no:
+  # cortar un deploy a la mitad puede dejar la app a medias.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # =====================================================================
+  # CI: lint, tests y build
+  # =====================================================================
+
+  checks:
+    name: Lint, tests y build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node 22, el mismo de local y de la imagen Docker; cachea la carpeta de npm
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      # Sin --fix: si el codigo no esta formateado o tiene errores, falla
+      - run: npm run lint:check
+      # Los specs mockean los repositorios: no necesitan base de datos
+      - run: npm test -- --ci
+      - run: npm run build
+
+  # Verifica que la imagen compile. Solo en PR: en el push la imagen la construye
+  # el propio deploy en los builders de Fly.
+  docker:
+    name: Build de la imagen Docker
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          # Cache de capas entre runs: si package-lock.json no cambio, npm ci no se repite
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Un solo check para marcar como obligatorio en la proteccion de development y main
+  final:
+    name: Final check
+    runs-on: ubuntu-24.04
+    needs: [checks, docker]
+    # Corre aunque alguno falle, para informar cual fue
+    if: ${{ always() }}
+    steps:
+      - name: Falla si fallo algun chequeo
+        run: |
+          echo "checks: ${{ needs.checks.result }}"
+          echo "docker: ${{ needs.docker.result }}"
+          [ "${{ needs.checks.result }}" = "success" ] || exit 1
+          # docker se saltea en los push
+          case "${{ needs.docker.result }}" in success|skipped) ;; *) exit 1 ;; esac
+
+  # =====================================================================
+  # CD: deploy a Fly.io
+  # =====================================================================
+
+  deploy:
+    name: Deploy a Fly.io (${{ github.ref_name }})
+    runs-on: ubuntu-24.04
+    needs: [checks]
+    if: github.event_name == 'push'
+    # GitHub Environment del que sale FLY_API_TOKEN: cada rama solo ve el token de su app
+    environment: ${{ github.ref_name == 'main' && 'production' || 'development' }}
+    env:
+      FLY_CONFIG: ${{ github.ref_name == 'main' && 'fly.toml' || 'fly.development.toml' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      # --remote-only: la imagen se construye en los builders de Fly.
+      # Espera a que el health check (/home) pase; si no, el deploy falla.
+      - run: flyctl deploy --remote-only --config "$FLY_CONFIG"
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
