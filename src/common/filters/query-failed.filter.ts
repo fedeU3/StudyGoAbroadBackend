@@ -16,6 +16,7 @@ const UNIQUE_MESSAGES: Record<string, string> = {
   UI_NombrePrograma: 'Ya existe un programa con ese nombre',
   UI_Institucion: 'Ya existe una institución con ese nombre',
   UI_Aeropuerto: 'Ya existe un aeropuerto con ese nombre',
+  UI_CodigoIATA: 'Ya existe un aeropuerto con ese código IATA',
   UI_Usuario: 'Ya existe un usuario con ese nombre',
   UI_FechaSalidaPrograma:
     'Ya existe un viaje de ese programa con esa fecha de salida',

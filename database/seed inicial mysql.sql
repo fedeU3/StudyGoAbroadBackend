@@ -51,6 +51,7 @@ DROP TABLE Vuelos
 CREATE TABLE Aeropuetos(
     IdAeropuerto    INT             AUTO_INCREMENT,
     Aeropuerto      VARCHAR(120)    NOT NULL,
+    CodigoIATA      CHAR(3)         NOT NULL,
     PRIMARY KEY (IdAeropuerto)
 )ENGINE=INNODB
 COMMENT=''
@@ -338,6 +339,12 @@ COMMENT=''
 --
 
 CREATE UNIQUE INDEX UI_Aeropuerto ON Aeropuetos(Aeropuerto)
+;
+--
+-- INDEX: UI_CodigoIATA
+--
+
+CREATE UNIQUE INDEX UI_CodigoIATA ON Aeropuetos(CodigoIATA)
 ;
 -- 
 -- INDEX: UI_Ciudad 
