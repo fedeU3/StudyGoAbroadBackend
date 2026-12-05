@@ -35,6 +35,19 @@ export class InstitucionesEntity {
   @Column('varchar', { name: 'Institucion', length: 100 })
   institucion: string;
 
+  // Datos de contacto: opcionales, las instituciones viejas no los tienen
+  @Column('varchar', { name: 'PersonaContacto', length: 100, nullable: true })
+  personaContacto: string | null;
+
+  @Column('varchar', { name: 'Direccion', length: 150, nullable: true })
+  direccion: string | null;
+
+  @Column('varchar', { name: 'Email', length: 120, nullable: true })
+  email: string | null;
+
+  @Column('varchar', { name: 'Telefono', length: 30, nullable: true })
+  telefono: string | null;
+
   @Column('char', { name: 'Estado', length: 1 })
   estado: string;
 

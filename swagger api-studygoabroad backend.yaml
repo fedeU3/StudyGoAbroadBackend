@@ -292,6 +292,23 @@ components:
         institucion:
           type: string
           example: "Colegio Nacional"
+        personaContacto:
+          type: string
+          nullable: true
+          example: "María Pérez"
+        direccion:
+          type: string
+          nullable: true
+          example: "Av. Sarmiento 450"
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: "secretaria@colegionacional.edu.ar"
+        telefono:
+          type: string
+          nullable: true
+          example: "0381 421-1234"
         estado:
           $ref: "#/components/schemas/Estado"
     InstitucionDetalle:
@@ -312,6 +329,7 @@ components:
         - idPais
         - idProvincia
         - idCiudad
+      description: Los datos de contacto son opcionales. Un texto vacío o null los deja sin cargar.
       properties:
         institucion:
           type: string
@@ -326,6 +344,28 @@ components:
         idCiudad:
           type: integer
           example: 1
+        personaContacto:
+          type: string
+          nullable: true
+          maxLength: 100
+          example: "María Pérez"
+        direccion:
+          type: string
+          nullable: true
+          maxLength: 150
+          example: "Av. Sarmiento 450"
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 120
+          example: "secretaria@colegionacional.edu.ar"
+        telefono:
+          type: string
+          nullable: true
+          maxLength: 30
+          description: Al menos 6 dígitos. Admite espacios, guiones, paréntesis y + al inicio.
+          example: "0381 421-1234"
     InstitucionUpdate:
       type: object
       description: Todos los campos son opcionales
@@ -339,6 +379,23 @@ components:
           type: integer
         idCiudad:
           type: integer
+        personaContacto:
+          type: string
+          nullable: true
+          maxLength: 100
+        direccion:
+          type: string
+          nullable: true
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 120
+        telefono:
+          type: string
+          nullable: true
+          maxLength: 30
         estado:
           $ref: "#/components/schemas/Estado"
 
