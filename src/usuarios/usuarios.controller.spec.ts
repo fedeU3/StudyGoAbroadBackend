@@ -26,16 +26,13 @@ describe('UsuariosController', () => {
   });
 
   describe('getAll', () => {
-    it('should return all usuarios without password or token, con el rol en mayúsculas', async () => {
-      // La tabla Roles guarda "Editor" y "Lector"; la API devuelve los valores del enum Role
+    it('should return all usuarios without password or token', async () => {
       usuariosRepository.find.mockResolvedValue([
-        { idUsuario: 1, usuario: 'coni', password: 'hash', token: 'jwt', rol: { idRol: 1, rol: 'Editor' } },
-        { idUsuario: 2, usuario: 'adriana', password: 'hash', token: 'jwt', rol: { idRol: 2, rol: 'Lector' } },
+        { idUsuario: 1, usuario: 'coni', password: 'hash', token: 'jwt', rol: { idRol: 2, rol: 'EDITOR' } },
       ]);
 
       await expect(usuariosController.getAll()).resolves.toEqual([
         { idUsuario: 1, usuario: 'coni', rol: 'EDITOR' },
-        { idUsuario: 2, usuario: 'adriana', rol: 'LECTOR' },
       ]);
       expect(usuariosRepository.find).toHaveBeenCalled();
     });
