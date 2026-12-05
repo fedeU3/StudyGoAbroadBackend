@@ -23,7 +23,8 @@ export class UsuariosService {
     return {
       idUsuario: usuario.idUsuario,
       usuario: usuario.usuario,
-      rol: usuario.rol?.rol,
+      // En mayúsculas, como el enum Role: la tabla guarda "Editor" y "Lector"
+      rol: usuario.rol?.rol?.toUpperCase(),
     };
   }
 
