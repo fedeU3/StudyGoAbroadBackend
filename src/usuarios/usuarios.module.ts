@@ -11,4 +11,4 @@ import { RolesEntity } from '../roles/roles.entity';
   providers: [UsuariosService],
   exports: [UsuariosService],
 })
-export class UsuariosModule { }
+export class UsuariosModule {}

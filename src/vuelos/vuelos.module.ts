@@ -10,4 +10,4 @@ import { VuelosEntity } from './vuelos.entity';
   providers: [VuelosService],
   exports: [VuelosService],
 })
-export class VuelosModule { }
+export class VuelosModule {}

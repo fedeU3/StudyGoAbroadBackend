@@ -6,7 +6,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller('tipos-programas')
 @Auth()
 export class TiposProgramasController {
-  constructor(private readonly tiposProgramasService: TiposProgramasService) { }
+  constructor(private readonly tiposProgramasService: TiposProgramasService) {}
 
   @Get()
   getAll() {

@@ -13,7 +13,7 @@ export class ContactosPasajeroService {
     private readonly contactosRepository: Repository<ContactosPasajeroEntity>,
     @InjectRepository(PasajerosEntity)
     private readonly pasajerosRepository: Repository<PasajerosEntity>,
-  ) { }
+  ) {}
 
   // Sin paginar: un pasajero tiene pocos contactos
   async getByPasajero(idPasajero: number, incluirBajas = false) {
@@ -28,24 +28,41 @@ export class ContactosPasajeroService {
   async create(idPasajero: number, dto: CreateContactoPasajeroDto) {
     await this.validarPasajero(idPasajero);
 
-    const contacto = this.contactosRepository.create({ ...dto, idPasajero, estado: 'A' });
+    const contacto = this.contactosRepository.create({
+      ...dto,
+      idPasajero,
+      estado: 'A',
+    });
     return this.contactosRepository.save(contacto);
   }
 
   // Se busca por pasajero y contacto: no se puede editar el contacto de otro pasajero
-  async update(idPasajero: number, idContacto: number, dto: UpdateContactoPasajeroDto) {
-    const item = await this.contactosRepository.findOneBy({ idContacto, idPasajero });
+  async update(
+    idPasajero: number,
+    idContacto: number,
+    dto: UpdateContactoPasajeroDto,
+  ) {
+    const item = await this.contactosRepository.findOneBy({
+      idContacto,
+      idPasajero,
+    });
     if (!item) {
-      throw new NotFoundException(`Contacto con id ${idContacto} no encontrado para el pasajero ${idPasajero}`);
+      throw new NotFoundException(
+        `Contacto con id ${idContacto} no encontrado para el pasajero ${idPasajero}`,
+      );
     }
 
-    return this.contactosRepository.save(this.contactosRepository.merge(item, dto));
+    return this.contactosRepository.save(
+      this.contactosRepository.merge(item, dto),
+    );
   }
 
   private async validarPasajero(idPasajero: number) {
     const existe = await this.pasajerosRepository.existsBy({ idPasajero });
     if (!existe) {
-      throw new NotFoundException(`Pasajero con id ${idPasajero} no encontrado`);
+      throw new NotFoundException(
+        `Pasajero con id ${idPasajero} no encontrado`,
+      );
     }
   }
 }

@@ -6,7 +6,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller('ciudades')
 @Auth()
 export class CiudadesController {
-  constructor(private readonly ciudadesService: CiudadesService) { }
+  constructor(private readonly ciudadesService: CiudadesService) {}
 
   @Get()
   getAll() {

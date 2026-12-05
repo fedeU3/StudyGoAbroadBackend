@@ -6,9 +6,11 @@ import { ContactosPasajeroEntity } from './contactos-pasajero.entity';
 import { PasajerosEntity } from '../pasajeros/pasajeros.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ContactosPasajeroEntity, PasajerosEntity])],
+  imports: [
+    TypeOrmModule.forFeature([ContactosPasajeroEntity, PasajerosEntity]),
+  ],
   controllers: [ContactosPasajeroController],
   providers: [ContactosPasajeroService],
   exports: [ContactosPasajeroService],
 })
-export class ContactosPasajeroModule { }
+export class ContactosPasajeroModule {}

@@ -8,7 +8,7 @@ export class PaisesService {
   constructor(
     @InjectRepository(PaisesEntity)
     private readonly paisesRepository: Repository<PaisesEntity>,
-  ) { }
+  ) {}
 
   getAll() {
     return this.paisesRepository.find({ order: { pais: 'ASC' } });

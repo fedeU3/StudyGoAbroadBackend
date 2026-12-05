@@ -6,4 +6,4 @@ import { MediosDePagoEntity } from './medios-de-pago.entity';
   imports: [TypeOrmModule.forFeature([MediosDePagoEntity])],
   exports: [TypeOrmModule],
 })
-export class MediosDePagoModule { }
+export class MediosDePagoModule {}

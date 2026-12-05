@@ -11,7 +11,12 @@ import { CuotasViajeModule } from '../cuotas-viaje/cuotas-viaje.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ViajesEntity, PasajerosEntity, ProgramasEntity, VuelosEntity]),
+    TypeOrmModule.forFeature([
+      ViajesEntity,
+      PasajerosEntity,
+      ProgramasEntity,
+      VuelosEntity,
+    ]),
     ViajesPasajerosModule,
     CuotasViajeModule,
   ],
@@ -19,4 +24,4 @@ import { CuotasViajeModule } from '../cuotas-viaje/cuotas-viaje.module';
   providers: [ViajesService],
   exports: [ViajesService],
 })
-export class ViajesModule { }
+export class ViajesModule {}

@@ -10,10 +10,16 @@ import { CuotasViajeEntity } from '../cuotas-viaje/cuotas-viaje.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([PagosEntity, PasajerosEntity, ViajesPasajerosEntity, ViajesEntity, CuotasViajeEntity]),
+    TypeOrmModule.forFeature([
+      PagosEntity,
+      PasajerosEntity,
+      ViajesPasajerosEntity,
+      ViajesEntity,
+      CuotasViajeEntity,
+    ]),
   ],
   controllers: [PagosController],
   providers: [PagosService],
   exports: [PagosService],
 })
-export class PagosModule { }
+export class PagosModule {}

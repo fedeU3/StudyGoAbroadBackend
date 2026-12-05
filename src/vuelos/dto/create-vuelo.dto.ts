@@ -1,8 +1,20 @@
-import { IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateVueloDto {
   // Codigo de aerolinea + numero, por ejemplo "AR1132"
-  @Matches(/^[A-Z0-9]{3,9}$/, { message: 'numeroVuelo debe tener entre 3 y 9 letras mayúsculas o dígitos' })
+  @Matches(/^[A-Z0-9]{3,9}$/, {
+    message: 'numeroVuelo debe tener entre 3 y 9 letras mayúsculas o dígitos',
+  })
   numeroVuelo: string;
 
   // I = Internacional, N = Nacional

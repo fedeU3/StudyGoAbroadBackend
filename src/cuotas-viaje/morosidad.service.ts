@@ -54,25 +54,44 @@ const CUOTAS_APLICADAS_SQL = `
 
 @Injectable()
 export class MorosidadService {
-  constructor(private readonly dataSource: DataSource) { }
+  constructor(private readonly dataSource: DataSource) {}
 
   // Sin filtros trae todas las inscripciones con plan de cuotas
-  cuotasAplicadas(filtro: { idsPasajeros?: number[]; idViaje?: number } = {}): Promise<CuotaAplicada[]> {
-    return this.dataSource.query<CuotaAplicada[]>(CUOTAS_APLICADAS_SQL, [filtro.idsPasajeros ?? null, filtro.idViaje ?? null]);
+  cuotasAplicadas(
+    filtro: { idsPasajeros?: number[]; idViaje?: number } = {},
+  ): Promise<CuotaAplicada[]> {
+    return this.dataSource.query<CuotaAplicada[]>(CUOTAS_APLICADAS_SQL, [
+      filtro.idsPasajeros ?? null,
+      filtro.idViaje ?? null,
+    ]);
   }
 
   // Saldo de cada inscripción de pasajeros activos (incluye las que están saldadas)
   async saldosPasajerosActivos(fecha = hoy()): Promise<SaldoPasajero[]> {
-    const activos = await this.dataSource.query<{ idPasajero: number; nombres: string; apellido: string }[]>(
+    const activos = await this.dataSource.query<
+      { idPasajero: number; nombres: string; apellido: string }[]
+    >(
       `SELECT "IdPasajero" AS "idPasajero", "Nombres" AS "nombres", "Apellido" AS "apellido"
        FROM "Pasajeros" WHERE "Estado" = 'A'`,
     );
-    const porId = new Map(activos.map((pasajero) => [pasajero.idPasajero, pasajero]));
+    const porId = new Map(
+      activos.map((pasajero) => [pasajero.idPasajero, pasajero]),
+    );
 
-    return saldosPorInscripcion(await this.cuotasAplicadas(), fecha).flatMap((saldo) => {
-      const pasajero = porId.get(saldo.idPasajero);
-      return pasajero ? [{ ...saldo, nombres: pasajero.nombres, apellido: pasajero.apellido }] : [];
-    });
+    return saldosPorInscripcion(await this.cuotasAplicadas(), fecha).flatMap(
+      (saldo) => {
+        const pasajero = porId.get(saldo.idPasajero);
+        return pasajero
+          ? [
+              {
+                ...saldo,
+                nombres: pasajero.nombres,
+                apellido: pasajero.apellido,
+              },
+            ]
+          : [];
+      },
+    );
   }
 
   // Indicadores de cobranza del dashboard: alertas por pasajero y saldo total adeudado
@@ -92,8 +111,15 @@ export class MorosidadService {
         rojo: alertas.filter((alerta) => alerta === 'ROJO').length,
       },
       saldoPendiente: {
-        total: deCentavos(saldos.reduce((suma, saldo) => suma + aCentavos(saldo.saldo), 0)),
-        vencido: deCentavos(saldos.reduce((suma, saldo) => suma + aCentavos(saldo.saldoVencido), 0)),
+        total: deCentavos(
+          saldos.reduce((suma, saldo) => suma + aCentavos(saldo.saldo), 0),
+        ),
+        vencido: deCentavos(
+          saldos.reduce(
+            (suma, saldo) => suma + aCentavos(saldo.saldoVencido),
+            0,
+          ),
+        ),
         moneda: MONEDA,
       },
     };

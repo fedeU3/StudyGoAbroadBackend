@@ -7,7 +7,13 @@ describe('MorosidadService', () => {
   const dataSource = { query: jest.fn() };
 
   // Cuota de prueba ya aplicada: vencida al 2026-11-30 salvo que se indique otra fecha
-  const cuota = (idPasajero: number, idViaje: number, monto: string, aplicado: string, fechaVencimiento = '2026-10-10') => ({
+  const cuota = (
+    idPasajero: number,
+    idViaje: number,
+    monto: string,
+    aplicado: string,
+    fechaVencimiento = '2026-10-10',
+  ) => ({
     idPasajero,
     idViaje,
     nombrePrograma: 'Prueba',
@@ -21,27 +27,46 @@ describe('MorosidadService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     const moduleRef = await Test.createTestingModule({
-      providers: [MorosidadService, { provide: DataSource, useValue: dataSource }],
+      providers: [
+        MorosidadService,
+        { provide: DataSource, useValue: dataSource },
+      ],
     }).compile();
 
     service = moduleRef.get(MorosidadService);
   });
 
   // Primera consulta: pasajeros activos. Segunda: cuotas aplicadas.
-  function mockConsultas(activos: number[], cuotas: ReturnType<typeof cuota>[]) {
+  function mockConsultas(
+    activos: number[],
+    cuotas: ReturnType<typeof cuota>[],
+  ) {
     dataSource.query
-      .mockResolvedValueOnce(activos.map((idPasajero) => ({ idPasajero, nombres: 'Nombre', apellido: `Apellido ${idPasajero}` })))
+      .mockResolvedValueOnce(
+        activos.map((idPasajero) => ({
+          idPasajero,
+          nombres: 'Nombre',
+          apellido: `Apellido ${idPasajero}`,
+        })),
+      )
       .mockResolvedValueOnce(cuotas);
   }
 
   describe('saldosPasajerosActivos', () => {
     it('deja afuera a los pasajeros dados de baja y agrega el nombre', async () => {
-      mockConsultas([1], [cuota(1, 1, '500.00', '0.00'), cuota(2, 1, '500.00', '0.00')]);
+      mockConsultas(
+        [1],
+        [cuota(1, 1, '500.00', '0.00'), cuota(2, 1, '500.00', '0.00')],
+      );
 
       const saldos = await service.saldosPasajerosActivos('2026-11-30');
 
       expect(saldos).toHaveLength(1);
-      expect(saldos[0]).toMatchObject({ idPasajero: 1, apellido: 'Apellido 1', saldo: '500.00' });
+      expect(saldos[0]).toMatchObject({
+        idPasajero: 1,
+        apellido: 'Apellido 1',
+        saldo: '500.00',
+      });
     });
   });
 

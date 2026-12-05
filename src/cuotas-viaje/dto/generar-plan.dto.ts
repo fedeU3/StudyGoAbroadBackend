@@ -9,10 +9,15 @@ export class GenerarPlanDto {
   @Max(60)
   cantidadCuotas: number;
 
-  @Matches(MONTO_REGEX, { message: 'montoPrimeraCuota debe ser un decimal positivo, por ejemplo "1500.00"' })
+  @Matches(MONTO_REGEX, {
+    message:
+      'montoPrimeraCuota debe ser un decimal positivo, por ejemplo "1500.00"',
+  })
   montoPrimeraCuota: string;
 
   // Las siguientes vencen el mismo día de cada mes
-  @Matches(FECHA_REGEX, { message: 'fechaPrimerVencimiento debe tener formato YYYY-MM-DD' })
+  @Matches(FECHA_REGEX, {
+    message: 'fechaPrimerVencimiento debe tener formato YYYY-MM-DD',
+  })
   fechaPrimerVencimiento: string;
 }

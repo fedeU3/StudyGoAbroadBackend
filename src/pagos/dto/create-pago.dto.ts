@@ -12,7 +12,9 @@ export class CreatePagoDto {
   idMedioDePago: number;
 
   // String decimal positivo, por ejemplo "1500.00"
-  @Matches(MONTO_REGEX, { message: 'montoAbonado debe ser un decimal positivo, por ejemplo "1500.00"' })
+  @Matches(MONTO_REGEX, {
+    message: 'montoAbonado debe ser un decimal positivo, por ejemplo "1500.00"',
+  })
   montoAbonado: string;
 
   // ISO 8601, no futura (se valida en el service)

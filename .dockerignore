@@ -1,0 +1,18 @@
+# Se compila dentro de la imagen
+node_modules
+dist
+coverage
+
+# Secretos: en Fly van con "fly secrets set"
+.env
+.env.*
+
+# No hacen falta para compilar ni para correr
+.git
+.github
+database
+*.md
+*.yaml
+fly*.toml
+Dockerfile
+.dockerignore

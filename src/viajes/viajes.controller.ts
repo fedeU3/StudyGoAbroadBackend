@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ViajesService } from './viajes.service';
 import { CreateViajeDto } from './dto/create-viaje.dto';
 import { UpdateViajeDto } from './dto/update-viaje.dto';
@@ -9,7 +19,7 @@ import { Auth } from '../auth/decorators/auth.decorator';
 @Controller()
 @Auth()
 export class ViajesController {
-  constructor(private readonly viajesService: ViajesService) { }
+  constructor(private readonly viajesService: ViajesService) {}
 
   @Get('viajes')
   getAll(@Query() query: ViajesQueryDto) {
@@ -32,7 +42,10 @@ export class ViajesController {
   }
 
   @Post('viajes/:id/pasajeros')
-  agregarPasajeros(@Param('id', ParseIntPipe) id: number, @Body() dto: PasajerosViajeDto) {
+  agregarPasajeros(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: PasajerosViajeDto,
+  ) {
     return this.viajesService.agregarPasajeros(id, dto);
   }
 

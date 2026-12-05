@@ -31,7 +31,13 @@ describe('VuelosService', () => {
     jest.clearAllMocks();
 
     const moduleRef = await Test.createTestingModule({
-      providers: [VuelosService, { provide: getRepositoryToken(VuelosEntity), useValue: vuelosRepository }],
+      providers: [
+        VuelosService,
+        {
+          provide: getRepositoryToken(VuelosEntity),
+          useValue: vuelosRepository,
+        },
+      ],
     }).compile();
 
     service = moduleRef.get(VuelosService);
@@ -64,7 +70,9 @@ describe('VuelosService', () => {
     });
 
     it('rechaza origen y destino iguales', () => {
-      expect(() => service.create({ ...dto, idAeropuertoDestino: 1 })).toThrow(BadRequestException);
+      expect(() => service.create({ ...dto, idAeropuertoDestino: 1 })).toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -77,7 +85,10 @@ describe('VuelosService', () => {
         mismaReserva: false,
       });
 
-      const actualizado = await service.update(2, { aerolinea: 'LATAM', mismaReserva: true });
+      const actualizado = await service.update(2, {
+        aerolinea: 'LATAM',
+        mismaReserva: true,
+      });
 
       expect(actualizado.aerolinea).toBe('LATAM');
       expect(actualizado.mismaReserva).toBe(true);

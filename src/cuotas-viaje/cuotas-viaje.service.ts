@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CuotasViajeEntity } from './cuotas-viaje.entity';
@@ -34,7 +39,7 @@ export class CuotasViajeService {
     @InjectRepository(PagosEntity)
     private readonly pagosRepository: Repository<PagosEntity>,
     private readonly morosidadService: MorosidadService,
-  ) { }
+  ) {}
 
   // Plan del viaje. Avisa (sin bloquear) si las cuotas activas no suman el monto del programa.
   async getPlan(idViaje: number, incluirBajas = false) {
@@ -46,11 +51,15 @@ export class CuotasViajeService {
     });
 
     const activas = items.filter((cuota) => cuota.estado === 'A');
-    const totalPlan = deCentavos(activas.reduce((suma, cuota) => suma + aCentavos(cuota.monto), 0));
+    const totalPlan = deCentavos(
+      activas.reduce((suma, cuota) => suma + aCentavos(cuota.monto), 0),
+    );
     const montoTotalViaje = viaje.programa.montoTotalViaje;
     const advertencias =
       activas.length && aCentavos(totalPlan) !== aCentavos(montoTotalViaje)
-        ? [`Las cuotas suman ${totalPlan} y el monto total del programa es ${montoTotalViaje}`]
+        ? [
+            `Las cuotas suman ${totalPlan} y el monto total del programa es ${montoTotalViaje}`,
+          ]
         : [];
 
     return { idViaje, items, totalPlan, montoTotalViaje, advertencias };
@@ -59,14 +68,18 @@ export class CuotasViajeService {
   async create(idViaje: number, dto: CreateCuotaViajeDto) {
     await this.getViaje(idViaje);
 
-    await this.cuotasRepository.save(this.cuotasRepository.create({ ...dto, idViaje, estado: 'A' }));
+    await this.cuotasRepository.save(
+      this.cuotasRepository.create({ ...dto, idViaje, estado: 'A' }),
+    );
     return this.getPlan(idViaje);
   }
 
   async update(idViaje: number, idCuota: number, dto: UpdateCuotaViajeDto) {
     const cuota = await this.cuotasRepository.findOneBy({ idCuota, idViaje });
     if (!cuota) {
-      throw new NotFoundException(`Cuota con id ${idCuota} no encontrada en el viaje ${idViaje}`);
+      throw new NotFoundException(
+        `Cuota con id ${idCuota} no encontrada en el viaje ${idViaje}`,
+      );
     }
 
     await this.cuotasRepository.save(this.cuotasRepository.merge(cuota, dto));
@@ -79,7 +92,9 @@ export class CuotasViajeService {
     const viaje = await this.getViaje(idViaje);
 
     if (await this.cuotasRepository.existsBy({ idViaje })) {
-      throw new ConflictException('El viaje ya tiene cuotas cargadas: se editan una por una');
+      throw new ConflictException(
+        'El viaje ya tiene cuotas cargadas: se editan una por una',
+      );
     }
 
     const total = aCentavos(viaje.programa.montoTotalViaje);
@@ -91,7 +106,11 @@ export class CuotasViajeService {
       );
     }
 
-    const montos = montosDelPlan(viaje.programa.montoTotalViaje, dto.montoPrimeraCuota, dto.cantidadCuotas);
+    const montos = montosDelPlan(
+      viaje.programa.montoTotalViaje,
+      dto.montoPrimeraCuota,
+      dto.cantidadCuotas,
+    );
     // save con un array corre en una sola transacción: se guardan todas o ninguna
     await this.cuotasRepository.save(
       montos.map((monto, indice) =>
@@ -99,7 +118,10 @@ export class CuotasViajeService {
           idViaje,
           numeroCuota: indice + 1,
           monto,
-          fechaVencimiento: vencimientoMensual(dto.fechaPrimerVencimiento, indice),
+          fechaVencimiento: vencimientoMensual(
+            dto.fechaPrimerVencimiento,
+            indice,
+          ),
           estado: 'A',
         }),
       ),
@@ -110,33 +132,49 @@ export class CuotasViajeService {
 
   // Cada cuota del viaje con lo que se le aplicó de los pagos del pasajero
   async estadoCuenta(idViaje: number, idPasajero: number, fecha = hoy()) {
-    const inscripto = await this.viajesPasajerosRepository.existsBy({ idViaje, idPasajero });
+    const inscripto = await this.viajesPasajerosRepository.existsBy({
+      idViaje,
+      idPasajero,
+    });
     if (!inscripto) {
-      throw new NotFoundException(`El pasajero con id ${idPasajero} no está en el viaje ${idViaje}`);
+      throw new NotFoundException(
+        `El pasajero con id ${idPasajero} no está en el viaje ${idViaje}`,
+      );
     }
 
-    const cuotas = await this.morosidadService.cuotasAplicadas({ idsPasajeros: [idPasajero], idViaje });
+    const cuotas = await this.morosidadService.cuotasAplicadas({
+      idsPasajeros: [idPasajero],
+      idViaje,
+    });
     const fila = await this.pagosRepository
       .createQueryBuilder('pago')
       .select('COALESCE(SUM(pago.montoAbonado), 0)::text', 'total')
-      .where('pago.idPasajero = :idPasajero AND pago.idViaje = :idViaje', { idPasajero, idViaje })
+      .where('pago.idPasajero = :idPasajero AND pago.idViaje = :idViaje', {
+        idPasajero,
+        idViaje,
+      })
       .getRawOne<{ total: string }>();
     const total = fila?.total ?? '0.00';
 
-    const totalPlan = cuotas.reduce((suma, cuota) => suma + aCentavos(cuota.monto), 0);
+    const totalPlan = cuotas.reduce(
+      (suma, cuota) => suma + aCentavos(cuota.monto),
+      0,
+    );
 
     return {
       idViaje,
       idPasajero,
-      cuotas: cuotas.map(({ idCuota, numeroCuota, monto, fechaVencimiento, aplicado }) => ({
-        idCuota,
-        numeroCuota,
-        monto,
-        fechaVencimiento,
-        aplicado,
-        saldo: saldoCuota({ monto, aplicado }),
-        estado: estadoCuota({ monto, aplicado, fechaVencimiento }, fecha),
-      })),
+      cuotas: cuotas.map(
+        ({ idCuota, numeroCuota, monto, fechaVencimiento, aplicado }) => ({
+          idCuota,
+          numeroCuota,
+          monto,
+          fechaVencimiento,
+          aplicado,
+          saldo: saldoCuota({ monto, aplicado }),
+          estado: estadoCuota({ monto, aplicado, fechaVencimiento }, fecha),
+        }),
+      ),
       totalPlan: deCentavos(totalPlan),
       totalAbonado: total,
       saldo: deCentavos(Math.max(totalPlan - aCentavos(total), 0)),
@@ -146,7 +184,10 @@ export class CuotasViajeService {
   }
 
   private async getViaje(idViaje: number) {
-    const viaje = await this.viajesRepository.findOne({ where: { idViaje }, relations: { programa: true } });
+    const viaje = await this.viajesRepository.findOne({
+      where: { idViaje },
+      relations: { programa: true },
+    });
     if (!viaje) {
       throw new NotFoundException(`Viaje con id ${idViaje} no encontrado`);
     }
