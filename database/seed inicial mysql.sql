@@ -122,6 +122,7 @@ CREATE TABLE Institucion(
     Direccion        VARCHAR(150),
     Email            VARCHAR(120),
     Telefono         VARCHAR(30),
+    CUIT             VARCHAR(13),
     Estado           CHAR(1)         NOT NULL,
     PRIMARY KEY (IdInstitucion)
 )ENGINE=INNODB

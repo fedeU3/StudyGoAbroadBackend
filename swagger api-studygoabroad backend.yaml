@@ -309,6 +309,10 @@ components:
           type: string
           nullable: true
           example: "0381 421-1234"
+        cuit:
+          type: string
+          nullable: true
+          example: "30-71234567-1"
         estado:
           $ref: "#/components/schemas/Estado"
     InstitucionDetalle:
@@ -366,6 +370,14 @@ components:
           maxLength: 30
           description: Al menos 6 dígitos. Admite espacios, guiones, paréntesis y + al inicio.
           example: "0381 421-1234"
+        cuit:
+          type: string
+          nullable: true
+          maxLength: 13
+          description: >-
+            Formato XX-XXXXXXXX-X con dígito verificador válido. También acepta los 11 dígitos
+            sin guiones (o con espacios o puntos); se guarda siempre con guiones.
+          example: "30-71234567-1"
     InstitucionUpdate:
       type: object
       description: Todos los campos son opcionales
@@ -396,6 +408,10 @@ components:
           type: string
           nullable: true
           maxLength: 30
+        cuit:
+          type: string
+          nullable: true
+          maxLength: 13
         estado:
           $ref: "#/components/schemas/Estado"
 

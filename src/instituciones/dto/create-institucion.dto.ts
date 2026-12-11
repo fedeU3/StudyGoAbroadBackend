@@ -1,3 +1,4 @@
+import { IsCuit, normalizarCuit } from '../../common/validators/cuit';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
@@ -59,4 +60,11 @@ export class CreateInstitucionDto {
   })
   @MaxLength(30)
   telefono?: string | null;
+
+  // Opcional. Se guarda con guiones (XX-XXXXXXXX-X); también acepta los 11 dígitos sin guiones.
+  // Un texto vacío se guarda como NULL.
+  @Transform(normalizarCuit)
+  @IsOptional()
+  @IsCuit()
+  cuit?: string | null;
 }
