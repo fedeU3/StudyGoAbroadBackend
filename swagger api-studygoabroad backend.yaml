@@ -1461,6 +1461,129 @@ components:
             $ref: "#/components/schemas/Pago"
         totalAbonado:
           $ref: "#/components/schemas/Monto"
+    PagoListado:
+      type: object
+      description: Pago del listado general, con el pasajero, su institución, el viaje y las cuotas que cubre
+      properties:
+        idPago:
+          type: integer
+          example: 80
+        idPasajero:
+          type: integer
+          example: 144
+        idViaje:
+          type: integer
+          nullable: true
+          example: 1
+        idMedioDePago:
+          type: integer
+          example: 2
+        numeroCuota:
+          type: integer
+          nullable: true
+          description: Solo en pagos viejos
+          example: null
+        montoAbonado:
+          $ref: "#/components/schemas/Monto"
+        fechaPago:
+          type: string
+          format: date-time
+          example: "2026-11-18T10:00:00.000Z"
+        medioDePago:
+          type: object
+          properties:
+            idMedioDePago:
+              type: integer
+              example: 2
+            medioDePago:
+              type: string
+              example: "Transferencia"
+        pasajero:
+          type: object
+          properties:
+            idPasajero:
+              type: integer
+              example: 144
+            nombres:
+              type: string
+              example: "Martina"
+            apellido:
+              type: string
+              example: "López"
+            dni:
+              type: string
+              example: "42318907"
+            estado:
+              $ref: "#/components/schemas/Estado"
+            institucion:
+              type: object
+              nullable: true
+              properties:
+                idInstitucion:
+                  type: integer
+                  example: 3
+                institucion:
+                  type: string
+                  example: "Colegio Nacional"
+        viaje:
+          type: object
+          nullable: true
+          description: null en los pagos cargados antes del plan de cuotas (sin viaje)
+          properties:
+            idViaje:
+              type: integer
+              example: 1
+            fechaSalida:
+              $ref: "#/components/schemas/Fecha"
+            programa:
+              type: object
+              properties:
+                idPrograma:
+                  type: integer
+                  example: 4
+                nombrePrograma:
+                  type: string
+                  example: "Semestre en Dublín"
+        cuotasCubiertas:
+          type: array
+          description: Cuotas a las que se aplicó este pago, después de los pagos anteriores de la misma inscripción. Vacío si el pago no tiene viaje.
+          items:
+            type: object
+            properties:
+              idCuota:
+                type: integer
+                example: 4
+              numeroCuota:
+                type: integer
+                example: 4
+              monto:
+                $ref: "#/components/schemas/Monto"
+              fechaVencimiento:
+                $ref: "#/components/schemas/Fecha"
+              aplicado:
+                $ref: "#/components/schemas/Monto"
+              saldoCuota:
+                $ref: "#/components/schemas/Monto"
+    PagosPaginados:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PagoListado"
+        total:
+          type: integer
+          example: 83
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        totalCobrado:
+          description: Suma de todos los pagos que pasan los filtros (no solo los de la página)
+          allOf:
+            - $ref: "#/components/schemas/Monto"
     PagoInput:
       type: object
       description: El pago no indica cuota. Se aplica a las cuotas del viaje por orden de vencimiento, así que puede cubrir varias cuotas o dejar una parcial.
@@ -2908,6 +3031,66 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /pagos:
+    get:
+      tags:
+        - Pagos
+      summary: Listado general de pagos
+      description: >-
+        Todos los pagos, del más reciente al más viejo, con el pasajero, su institución, el viaje y las cuotas que cubre.
+        Los filtros se combinan entre sí. `totalCobrado` es la suma de todos los pagos que pasan los filtros.
+      operationId: getPagos
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: search
+          required: false
+          description: Busca en nombres, apellido y DNI del pasajero. Con varias palabras, tienen que estar todas.
+          schema:
+            type: string
+          example: "martina lopez"
+        - in: query
+          name: idInstitucion
+          required: false
+          description: Institución del pasajero
+          schema:
+            type: integer
+        - in: query
+          name: idViaje
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: idMedioDePago
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: fechaDesde
+          required: false
+          description: YYYY-MM-DD, inclusive
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: fechaHasta
+          required: false
+          description: YYYY-MM-DD, inclusive (incluye todo ese día). No puede ser anterior a fechaDesde.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Pagos paginados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagosPaginados"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /pagos/{id}/recibo:
     get:
       tags:

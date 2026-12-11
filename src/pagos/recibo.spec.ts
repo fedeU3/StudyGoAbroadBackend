@@ -1,4 +1,4 @@
-import { aplicarPago } from './recibo';
+import { aplicarPago, cuotasCubiertasPorPago } from './recibo';
 
 // Plan de 1500 + 3 × 500 = 3000
 const PLAN = [
@@ -82,5 +82,49 @@ describe('aplicarPago', () => {
       totalAbonado: '100.00',
       saldo: '0.00',
     });
+  });
+});
+
+describe('cuotasCubiertasPorPago', () => {
+  it('aplica cada pago después de los anteriores de la inscripción', () => {
+    const porPago = cuotasCubiertasPorPago(PLAN, [
+      { idPago: 10, montoAbonado: '1500.00' },
+      { idPago: 11, montoAbonado: '700.00' },
+      { idPago: 12, montoAbonado: '300.00' },
+    ]);
+
+    expect(porPago.get(10)).toEqual([
+      expect.objectContaining({
+        numeroCuota: 1,
+        aplicado: '1500.00',
+        saldoCuota: '0.00',
+      }),
+    ]);
+    // 700 = cuota 2 completa + 200 de la cuota 3
+    expect(porPago.get(11)).toEqual([
+      expect.objectContaining({ numeroCuota: 2, aplicado: '500.00' }),
+      expect.objectContaining({
+        numeroCuota: 3,
+        aplicado: '200.00',
+        saldoCuota: '300.00',
+      }),
+    ]);
+    expect(porPago.get(12)).toEqual([
+      expect.objectContaining({
+        numeroCuota: 3,
+        aplicado: '300.00',
+        saldoCuota: '0.00',
+      }),
+    ]);
+  });
+
+  it('deja sin cuotas a un pago que excede el plan', () => {
+    const porPago = cuotasCubiertasPorPago(PLAN, [
+      { idPago: 1, montoAbonado: '3000.00' },
+      { idPago: 2, montoAbonado: '100.00' },
+    ]);
+
+    expect(porPago.get(1)).toHaveLength(4);
+    expect(porPago.get(2)).toEqual([]);
   });
 });

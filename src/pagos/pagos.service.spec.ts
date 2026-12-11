@@ -104,6 +104,20 @@ describe('PagosService', () => {
     });
   });
 
+  describe('getAll', () => {
+    it('rechaza un rango de fechas invertido', async () => {
+      await expect(
+        service.getAll({
+          page: 1,
+          limit: 20,
+          fechaDesde: '2026-11-30',
+          fechaHasta: '2026-11-01',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(pagosRepository.createQueryBuilder).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getRecibo', () => {
     const pago = (datos: Partial<PagosEntity> = {}) => ({
       idPago: 80,
