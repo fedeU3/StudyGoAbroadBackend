@@ -1,12 +1,15 @@
+import { Transform } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
   IsInt,
   IsOptional,
+  IsString,
   Matches,
+  MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { FECHA_REGEX } from '../../common/validators/formats';
+import { FECHA_REGEX, vacioANull } from '../../common/validators/formats';
 
 export class CreateViajeDto {
   @IsInt()
@@ -44,6 +47,14 @@ export class CreateViajeDto {
   @ValidateIf((_, value) => value !== null)
   @IsInt()
   idVueloNacionalVuelta?: number | null;
+
+  // Nombre del alojamiento entre vuelos, si lo hay (ej. la noche entre el vuelo
+  // nacional y el internacional). Opcional: "" o null lo borra.
+  @Transform(vacioANull)
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  alojamientoEntreVuelos?: string | null;
 
   // Pasajeros que viajan en el grupo; se pueden agregar mas despues
   @IsOptional()

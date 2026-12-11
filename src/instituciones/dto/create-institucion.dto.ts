@@ -9,16 +9,9 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-import { TELEFONO_REGEX } from '../../common/validators/formats';
+import { TELEFONO_REGEX, vacioANull } from '../../common/validators/formats';
 
-// Los datos de contacto son opcionales: un texto vacío se guarda como NULL,
-// así el formulario puede borrar un dato mandando ""
-const vacioANull = ({ value }: { value: unknown }) => {
-  if (typeof value !== 'string') return value;
-  const limpio = value.trim();
-  return limpio === '' ? null : limpio;
-};
-
+// Los datos de contacto son opcionales: un texto vacío se guarda como NULL (vacioANull)
 export class CreateInstitucionDto {
   @IsString()
   @IsNotEmpty()

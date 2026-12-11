@@ -303,6 +303,7 @@ CREATE TABLE Viajes(
     VueloInternacionalIda       INT,
     VueloInternacionalVuelta    INT,
     FechaSalida                 DATETIME    NOT NULL,
+    AlojamientoEntreVuelos      VARCHAR(150),
     PRIMARY KEY (IdViaje)
 )ENGINE=INNODB
 COMMENT=''
