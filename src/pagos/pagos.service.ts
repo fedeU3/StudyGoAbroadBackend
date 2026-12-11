@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Repository } from 'typeorm';
+import { In, Repository, SelectQueryBuilder } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PagosEntity } from './pagos.entity';
 import { PasajerosEntity } from '../pasajeros/pasajeros.entity';
@@ -12,8 +12,46 @@ import { ViajesEntity } from '../viajes/viajes.entity';
 import { CuotasViajeEntity } from '../cuotas-viaje/cuotas-viaje.entity';
 import { CreatePagoDto } from './dto/create-pago.dto';
 import { UpdatePagoDto } from './dto/update-pago.dto';
+import { PagosQueryDto } from './dto/pagos-query.dto';
+import { Paginated } from '../common/dto/pagination-query.dto';
 import { MONEDA } from '../cuotas-viaje/morosidad';
-import { aplicarPago } from './recibo';
+import { aplicarPago, CuotaCubierta, cuotasCubiertasPorPago } from './recibo';
+
+// El viaje no es una relación de la entidad (la FK es compuesta con ViajesPasajeros):
+// en el listado se agrega con un join mapeado
+type PagoConViaje = PagosEntity & { viaje?: ViajesEntity | null };
+
+export interface PagoListado {
+  idPago: number;
+  idPasajero: number;
+  idViaje: number | null;
+  idMedioDePago: number;
+  numeroCuota: number | null;
+  montoAbonado: string;
+  fechaPago: Date;
+  medioDePago: { idMedioDePago: number; medioDePago: string };
+  pasajero: {
+    idPasajero: number;
+    nombres: string;
+    apellido: string;
+    dni: string;
+    estado: string;
+    institucion: { idInstitucion: number; institucion: string } | null;
+  };
+  viaje: {
+    idViaje: number;
+    fechaSalida: string;
+    programa: { idPrograma: number; nombrePrograma: string };
+  } | null;
+  cuotasCubiertas: CuotaCubierta[];
+}
+
+// Día siguiente de una fecha YYYY-MM-DD (para que fechaHasta incluya todo ese día)
+function diaSiguiente(fecha: string): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
 
 @Injectable()
 export class PagosService {
@@ -29,6 +67,197 @@ export class PagosService {
     @InjectRepository(CuotasViajeEntity)
     private readonly cuotasRepository: Repository<CuotasViajeEntity>,
   ) {}
+
+  // Listado general de pagos, del más reciente al más viejo, con los datos del pasajero,
+  // su institución y el viaje. `totalCobrado` es la suma de todos los pagos que pasan
+  // los filtros (no solo los de la página).
+  async getAll(
+    query: PagosQueryDto,
+  ): Promise<Paginated<PagoListado> & { totalCobrado: string }> {
+    if (
+      query.fechaDesde &&
+      query.fechaHasta &&
+      query.fechaDesde > query.fechaHasta
+    ) {
+      throw new BadRequestException(
+        'fechaDesde no puede ser posterior a fechaHasta',
+      );
+    }
+
+    const { page, limit } = query;
+    const [pagos, total] = await this.filtrados(query)
+      .leftJoinAndSelect('pasajero.institucion', 'institucion')
+      .leftJoinAndSelect('pago.medioDePago', 'medioDePago')
+      .leftJoinAndMapOne(
+        'pago.viaje',
+        ViajesEntity,
+        'viaje',
+        'viaje.idViaje = pago.idViaje',
+      )
+      .leftJoinAndSelect('viaje.programa', 'programa')
+      .addSelect([
+        'pasajero.idPasajero',
+        'pasajero.nombres',
+        'pasajero.apellido',
+        'pasajero.dni',
+        'pasajero.estado',
+      ])
+      .orderBy('pago.fechaPago', 'DESC')
+      .addOrderBy('pago.idPago', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    // La suma la hace PostgreSQL sobre DECIMAL: el resultado es exacto.
+    // El cast a (15, 2) hace que sin pagos devuelva "0.00" y no "0".
+    const fila = await this.filtrados(query)
+      .select(
+        'COALESCE(SUM(pago.montoAbonado), 0)::numeric(15, 2)::text',
+        'total',
+      )
+      .getRawOne<{ total: string }>();
+
+    const cubiertas = await this.cuotasCubiertasDe(pagos);
+
+    const items = (pagos as PagoConViaje[]).map(
+      (pago): PagoListado => ({
+        idPago: pago.idPago,
+        idPasajero: pago.idPasajero,
+        idViaje: pago.idViaje,
+        idMedioDePago: pago.idMedioDePago,
+        numeroCuota: pago.numeroCuota,
+        montoAbonado: pago.montoAbonado,
+        fechaPago: pago.fechaPago,
+        medioDePago: {
+          idMedioDePago: pago.medioDePago.idMedioDePago,
+          medioDePago: pago.medioDePago.medioDePago,
+        },
+        pasajero: {
+          idPasajero: pago.pasajero.idPasajero,
+          nombres: pago.pasajero.nombres,
+          apellido: pago.pasajero.apellido,
+          dni: pago.pasajero.dni,
+          estado: pago.pasajero.estado,
+          institucion: pago.pasajero.institucion
+            ? {
+                idInstitucion: pago.pasajero.institucion.idInstitucion,
+                institucion: pago.pasajero.institucion.institucion,
+              }
+            : null,
+        },
+        viaje: pago.viaje
+          ? {
+              idViaje: pago.viaje.idViaje,
+              fechaSalida: pago.viaje.fechaSalida,
+              programa: {
+                idPrograma: pago.viaje.programa.idPrograma,
+                nombrePrograma: pago.viaje.programa.nombrePrograma,
+              },
+            }
+          : null,
+        cuotasCubiertas: cubiertas.get(pago.idPago) ?? [],
+      }),
+    );
+
+    return { items, total, page, limit, totalCobrado: fila?.total ?? '0.00' };
+  }
+
+  // Consulta base del listado con todos los filtros aplicados. Se usa para la página y para el total.
+  private filtrados(query: PagosQueryDto): SelectQueryBuilder<PagosEntity> {
+    const qb = this.pagosRepository
+      .createQueryBuilder('pago')
+      .innerJoin('pago.pasajero', 'pasajero');
+
+    // Cada palabra tiene que aparecer en nombres, apellido o DNI
+    const palabras = (query.search ?? '').trim().split(/\s+/).filter(Boolean);
+    palabras.forEach((palabra, i) => {
+      qb.andWhere(
+        `(pasajero.nombres ILIKE :p${i} OR pasajero.apellido ILIKE :p${i} OR pasajero.dni ILIKE :p${i})`,
+        { [`p${i}`]: `%${palabra}%` },
+      );
+    });
+
+    if (query.idInstitucion) {
+      qb.andWhere('pasajero.idInstitucion = :idInstitucion', {
+        idInstitucion: query.idInstitucion,
+      });
+    }
+    if (query.idViaje) {
+      qb.andWhere('pago.idViaje = :idViaje', { idViaje: query.idViaje });
+    }
+    if (query.idMedioDePago) {
+      qb.andWhere('pago.idMedioDePago = :idMedioDePago', {
+        idMedioDePago: query.idMedioDePago,
+      });
+    }
+    if (query.fechaDesde) {
+      qb.andWhere('pago.fechaPago >= :desde', { desde: query.fechaDesde });
+    }
+    if (query.fechaHasta) {
+      qb.andWhere('pago.fechaPago < :hasta', {
+        hasta: diaSiguiente(query.fechaHasta),
+      });
+    }
+
+    return qb;
+  }
+
+  // Cuotas que cubre cada pago de la página. Para saber qué cubre un pago hay que aplicar antes
+  // todos los pagos anteriores de su inscripción, así que se traen completos los de cada inscripción.
+  private async cuotasCubiertasDe(
+    pagos: PagosEntity[],
+  ): Promise<Map<number, CuotaCubierta[]>> {
+    const resultado = new Map<number, CuotaCubierta[]>();
+    const conViaje = pagos.filter((pago) => pago.idViaje !== null);
+    if (!conViaje.length) return resultado;
+
+    const idsViaje = [...new Set(conViaje.map((pago) => pago.idViaje!))];
+    const inscripciones = [
+      ...new Map(
+        conViaje.map((pago) => [
+          `${pago.idPasajero}-${pago.idViaje}`,
+          { idPasajero: pago.idPasajero, idViaje: pago.idViaje! },
+        ]),
+      ).values(),
+    ];
+
+    const [cuotas, pagosInscripciones] = await Promise.all([
+      this.cuotasRepository.find({
+        where: { idViaje: In(idsViaje), estado: 'A' },
+        order: { fechaVencimiento: 'ASC', numeroCuota: 'ASC' },
+      }),
+      this.pagosRepository.find({
+        select: {
+          idPago: true,
+          idPasajero: true,
+          idViaje: true,
+          montoAbonado: true,
+          fechaPago: true,
+        },
+        where: inscripciones,
+        order: { fechaPago: 'ASC', idPago: 'ASC' },
+      }),
+    ]);
+
+    for (const { idPasajero, idViaje } of inscripciones) {
+      const plan = cuotas
+        .filter((cuota) => cuota.idViaje === idViaje)
+        .map(({ idCuota, numeroCuota, monto, fechaVencimiento }) => ({
+          idCuota,
+          numeroCuota,
+          monto,
+          fechaVencimiento,
+        }));
+      const propios = pagosInscripciones.filter(
+        (pago) => pago.idPasajero === idPasajero && pago.idViaje === idViaje,
+      );
+      for (const [idPago, cubiertas] of cuotasCubiertasPorPago(plan, propios)) {
+        resultado.set(idPago, cubiertas);
+      }
+    }
+
+    return resultado;
+  }
 
   // Historial del pasajero (de todos sus viajes) con el total abonado.
   // El estado de cada cuota está en /viajes/:id/pasajeros/:idPasajero/estado-cuenta.
