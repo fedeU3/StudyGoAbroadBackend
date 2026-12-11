@@ -210,11 +210,15 @@ CREATE TABLE public."Viajes"(
     "VueloInternacionalIda"       INT,
     "VueloInternacionalVuelta"    INT,
     "FechaSalida"                 TIMESTAMP    NOT NULL,
+    "AlojamientoEntreVuelos"      VARCHAR(150),
     PRIMARY KEY ("IdViaje")
 );
 
 COMMENT ON COLUMN public."Viajes"."FechaSalida" IS
     'Fecha tentativa de la salida del viaje. Una vez que se compren los pasajes del viaje este valor de fecha sera reemplazado por la fecha del vuelo.';
+
+COMMENT ON COLUMN public."Viajes"."AlojamientoEntreVuelos" IS
+    'Nombre del alojamiento entre vuelos, si lo hay (por ejemplo, la noche entre el vuelo nacional y el internacional). Opcional.';
 
 CREATE TABLE public."ViajesPasajeros"(
     "IdPasajero"    INT    NOT NULL,

@@ -1210,6 +1210,12 @@ components:
           type: integer
           nullable: true
           example: 4
+        alojamientoEntreVuelos:
+          type: string
+          nullable: true
+          maxLength: 150
+          description: Nombre del alojamiento entre vuelos, si lo hay
+          example: "Hotel Ezeiza"
         cantidadPasajeros:
           type: integer
           example: 6
@@ -1346,6 +1352,12 @@ components:
           nullable: true
           description: Vuelo de tipo N, posterior a la ida. Requiere idVueloNacionalIda.
           example: 4
+        alojamientoEntreVuelos:
+          type: string
+          nullable: true
+          maxLength: 150
+          description: Opcional. Nombre del alojamiento entre vuelos, si lo hay. Un texto vacío se guarda como null.
+          example: "Hotel Ezeiza"
         idsPasajeros:
           type: array
           description: Pasajeros del grupo, sin repetidos. Se pueden agregar más después.
@@ -1355,7 +1367,7 @@ components:
     ViajeUpdate:
       type: object
       description: |
-        Cambia la fecha tentativa o los vuelos del viaje; afecta a todo el grupo.
+        Cambia la fecha tentativa, los vuelos o el alojamiento entre vuelos del viaje; afecta a todo el grupo.
         `null` quita un vuelo. El programa no se cambia (se crea otro viaje) y los pasajeros se agregan o quitan con sus propias rutas.
       properties:
         fechaSalida:
@@ -1379,6 +1391,12 @@ components:
           type: integer
           nullable: true
           example: null
+        alojamientoEntreVuelos:
+          type: string
+          nullable: true
+          maxLength: 150
+          description: Sin enviar no cambia. `null` o "" lo borra.
+          example: "Hotel Ezeiza"
     PasajerosViajeInput:
       type: object
       required:

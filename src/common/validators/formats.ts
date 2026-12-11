@@ -13,6 +13,14 @@ export const CELULAR_REGEX = /^\+?\d{7,15}$/;
 // con + opcional al inicio (ej. "0381 421-1234", "+54 (381) 4211234")
 export const TELEFONO_REGEX = /^\+?(?=(?:\D*\d){6})[\d\s()-]+$/;
 
+// Para @Transform de textos opcionales: un texto vacío se guarda como NULL,
+// así el formulario puede borrar un dato mandando ""
+export const vacioANull = ({ value }: { value: unknown }) => {
+  if (typeof value !== 'string') return value;
+  const limpio = value.trim();
+  return limpio === '' ? null : limpio;
+};
+
 // Fecha de hoy en formato YYYY-MM-DD
 export function hoy(): string {
   return new Date().toISOString().slice(0, 10);
