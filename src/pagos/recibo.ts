@@ -50,3 +50,28 @@ export function aplicarPago(
     saldo: deCentavos(Math.max(acumulado - despues, 0)),
   };
 }
+
+export type CuotaCubierta = ReturnType<
+  typeof aplicarPago
+>['cuotasCubiertas'][number];
+
+// Cuotas que cubre cada pago de una misma inscripción (pasajero + viaje).
+// `pagos` tiene que venir completo y en el orden en que se aplican (fecha y, a igual fecha, id):
+// cada pago se aplica después de todos los anteriores.
+export function cuotasCubiertasPorPago(
+  cuotas: CuotaPlan[],
+  pagos: { idPago: number; montoAbonado: string }[],
+): Map<number, CuotaCubierta[]> {
+  const resultado = new Map<number, CuotaCubierta[]>();
+  let abonado = 0;
+  for (const pago of pagos) {
+    const { cuotasCubiertas } = aplicarPago(
+      cuotas,
+      deCentavos(abonado),
+      pago.montoAbonado,
+    );
+    resultado.set(pago.idPago, cuotasCubiertas);
+    abonado += aCentavos(pago.montoAbonado);
+  }
+  return resultado;
+}

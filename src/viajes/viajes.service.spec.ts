@@ -463,6 +463,54 @@ describe('ViajesService', () => {
     });
   });
 
+  describe('alojamiento entre vuelos', () => {
+    const viaje = () => ({
+      idViaje: 10,
+      fechaSalida: '2027-07-10',
+      idVueloInternacionalIda: null,
+      idVueloInternacionalVuelta: null,
+      idVueloNacionalIda: null,
+      idVueloNacionalVuelta: null,
+      alojamientoEntreVuelos: 'Hotel Ezeiza',
+    });
+
+    it('se guarda en el alta, y sin enviarlo queda en null', async () => {
+      mockDetalle({ fechaSalida: '2027-07-10' });
+
+      await service.create({
+        idPrograma: 1,
+        fechaSalida: '2027-07-10',
+        alojamientoEntreVuelos: 'Hotel Ezeiza',
+      });
+      expect(manager.create).toHaveBeenLastCalledWith(
+        ViajesEntity,
+        expect.objectContaining({ alojamientoEntreVuelos: 'Hotel Ezeiza' }),
+      );
+
+      await service.create({ idPrograma: 1, fechaSalida: '2027-07-10' });
+      expect(manager.create).toHaveBeenLastCalledWith(
+        ViajesEntity,
+        expect.objectContaining({ alojamientoEntreVuelos: null }),
+      );
+    });
+
+    it('en el update, sin enviarlo no cambia y null lo borra', async () => {
+      viajesRepository.findOneBy.mockResolvedValue(viaje());
+      mockDetalle({ fechaSalida: '2027-07-10' });
+
+      await service.update(10, { fechaSalida: '2027-07-11' });
+      expect(viajesRepository.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ alojamientoEntreVuelos: 'Hotel Ezeiza' }),
+      );
+
+      viajesRepository.findOneBy.mockResolvedValue(viaje());
+      await service.update(10, { alojamientoEntreVuelos: null });
+      expect(viajesRepository.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ alojamientoEntreVuelos: null }),
+      );
+    });
+  });
+
   describe('quitarPasajero', () => {
     beforeEach(() =>
       viajesRepository.findOneBy.mockResolvedValue({ idViaje: 10 }),

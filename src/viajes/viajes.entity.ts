@@ -54,6 +54,15 @@ export class ViajesEntity {
   })
   fechaSalida: string;
 
+  // Nombre del alojamiento entre vuelos, si lo hay (ej. la noche entre el vuelo
+  // nacional y el internacional)
+  @Column('varchar', {
+    name: 'AlojamientoEntreVuelos',
+    length: 150,
+    nullable: true,
+  })
+  alojamientoEntreVuelos: string | null;
+
   // =========================
   // Relaciones
   // =========================

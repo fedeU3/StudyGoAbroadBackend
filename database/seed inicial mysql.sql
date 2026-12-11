@@ -123,6 +123,7 @@ CREATE TABLE Institucion(
     Direccion        VARCHAR(150),
     Email            VARCHAR(120),
     Telefono         VARCHAR(30),
+    CUIT             VARCHAR(13),
     Estado           CHAR(1)         NOT NULL,
     PRIMARY KEY (IdInstitucion)
 )ENGINE=INNODB
@@ -303,6 +304,7 @@ CREATE TABLE Viajes(
     VueloInternacionalIda       INT,
     VueloInternacionalVuelta    INT,
     FechaSalida                 DATETIME    NOT NULL,
+    AlojamientoEntreVuelos      VARCHAR(150),
     PRIMARY KEY (IdViaje)
 )ENGINE=INNODB
 COMMENT=''

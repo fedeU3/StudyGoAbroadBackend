@@ -48,6 +48,10 @@ export class InstitucionesEntity {
   @Column('varchar', { name: 'Telefono', length: 30, nullable: true })
   telefono: string | null;
 
+  // Con guiones: XX-XXXXXXXX-X
+  @Column('varchar', { name: 'CUIT', length: 13, nullable: true })
+  cuit: string | null;
+
   @Column('char', { name: 'Estado', length: 1 })
   estado: string;
 

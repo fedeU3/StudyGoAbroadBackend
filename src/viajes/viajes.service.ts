@@ -201,6 +201,7 @@ export class ViajesService {
         manager.create(ViajesEntity, {
           idPrograma: dto.idPrograma,
           fechaSalida,
+          alojamientoEntreVuelos: dto.alojamientoEntreVuelos ?? null,
           ...this.idsDe(vuelos),
         }),
       );
@@ -237,6 +238,10 @@ export class ViajesService {
       dto.fechaSalida ?? viaje.fechaSalida,
       dto.fechaSalida,
     );
+    // undefined = no cambia, null o "" = se borra
+    if (dto.alojamientoEntreVuelos !== undefined) {
+      viaje.alojamientoEntreVuelos = dto.alojamientoEntreVuelos;
+    }
     await this.viajesRepository.save(viaje);
 
     const detalle = await this.getById(id);
