@@ -90,4 +90,31 @@ describe('CreateInstitucionDto', () => {
       expect(validateSync(dto)).toHaveLength(0);
     }
   });
+
+  describe('cuit', () => {
+    it('es opcional y acepta un CUIT válido', () => {
+      const { dto, errores } = validar({ ...base, cuit: '30-71234567-1' });
+      expect(errores).toEqual([]);
+      expect(dto.cuit).toBe('30-71234567-1');
+    });
+
+    it('sin guiones se guarda con guiones', () => {
+      const { dto, errores } = validar({ ...base, cuit: '30712345671' });
+      expect(errores).toEqual([]);
+      expect(dto.cuit).toBe('30-71234567-1');
+    });
+
+    it('vacío se guarda como null', () => {
+      const dto = plainToInstance(UpdateInstitucionDto, { cuit: '' });
+      expect(validateSync(dto)).toHaveLength(0);
+      expect(dto.cuit).toBeNull();
+    });
+
+    it.each(['30-71234567-2', '30-7123-1', 'no tiene'])(
+      'rechaza %p',
+      (cuit) => {
+        expect(validar({ ...base, cuit }).errores).toEqual(['cuit']);
+      },
+    );
+  });
 });
