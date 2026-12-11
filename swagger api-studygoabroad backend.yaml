@@ -251,16 +251,38 @@ components:
           example: 1
         aeropuerto:
           type: string
-          example: "Ministro Pistarini (EZE)"
+          example: "Aeropuerto Internacional Ministro Pistarini - Ezeiza Argentina"
+        codigoIATA:
+          type: string
+          description: Código IATA de 3 letras, único
+          example: "EZE"
     AeropuertoInput:
       type: object
       required:
         - aeropuerto
+        - codigoIATA
       properties:
         aeropuerto:
           type: string
           maxLength: 120
-          example: "Ministro Pistarini (EZE)"
+          example: "Aeropuerto Internacional Ministro Pistarini - Ezeiza Argentina"
+        codigoIATA:
+          type: string
+          pattern: "^[A-Za-z]{3}$"
+          description: 3 letras. Se guarda en mayúsculas. Si ya existe otro aeropuerto con ese código responde 409.
+          example: "EZE"
+    AeropuertoUpdateInput:
+      type: object
+      description: Igual que AeropuertoInput, pero todos los campos son opcionales
+      properties:
+        aeropuerto:
+          type: string
+          maxLength: 120
+          example: "Aeropuerto Internacional Ministro Pistarini - Ezeiza Argentina"
+        codigoIATA:
+          type: string
+          pattern: "^[A-Za-z]{3}$"
+          example: "EZE"
     TipoPrograma:
       type: object
       properties:
@@ -3598,7 +3620,7 @@ paths:
     patch:
       tags:
         - Catálogos
-      summary: Corregir el nombre de un aeropuerto
+      summary: Corregir el nombre o el código IATA de un aeropuerto
       operationId: updateAeropuerto
       parameters:
         - $ref: "#/components/parameters/Id"
@@ -3607,7 +3629,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AeropuertoInput"
+              $ref: "#/components/schemas/AeropuertoUpdateInput"
       responses:
         "200":
           description: Aeropuerto actualizado

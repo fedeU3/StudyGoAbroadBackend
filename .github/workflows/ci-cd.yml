@@ -1,8 +1,7 @@
-# CI/CD del backend con dos ambientes en Fly.io:
-#   development -> app studygoabroad-backend-dev (fly.development.toml), desarrollo y testeo
-#   main        -> app studygoabroad-backend     (fly.toml), produccion
+# CI/CD del backend:
+#   development -> solo chequeos (lint, tests y build), no despliega
+#   main        -> chequeos y deploy a la app studygoabroad-backend de Fly.io (fly.toml)
 # Los PR a cualquiera de las dos ramas pasan por los chequeos antes del merge.
-# El push (o sea, el merge) a una de las dos ramas vuelve a chequear y despliega.
 name: CI/CD
 
 on:
@@ -83,19 +82,18 @@ jobs:
   # =====================================================================
 
   deploy:
-    name: Deploy a Fly.io (${{ github.ref_name }})
+    name: Deploy a Fly.io
     runs-on: ubuntu-24.04
     needs: [checks]
-    if: github.event_name == 'push'
-    # GitHub Environment del que sale FLY_API_TOKEN: cada rama solo ve el token de su app
-    environment: ${{ github.ref_name == 'main' && 'production' || 'development' }}
-    env:
-      FLY_CONFIG: ${{ github.ref_name == 'main' && 'fly.toml' || 'fly.development.toml' }}
+    # Solo el push (merge) a main despliega
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    # GitHub Environment (no de Fly) del que sale el secret FLY_API_TOKEN
+    environment: production
     steps:
       - uses: actions/checkout@v7
       - uses: superfly/flyctl-actions/setup-flyctl@master
       # --remote-only: la imagen se construye en los builders de Fly.
       # Espera a que el health check (/home) pase; si no, el deploy falla.
-      - run: flyctl deploy --remote-only --config "$FLY_CONFIG"
+      - run: flyctl deploy --remote-only --config fly.toml
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
